@@ -2,10 +2,10 @@
 
 export default function GalatKatalog({
   error,
-  retry,
+  reset,
 }: {
   error: Error & { digest?: string };
-  retry: () => void;
+  reset: () => void;
 }) {
   return (
     <div role="alert" className="space-y-2 p-4">
@@ -14,7 +14,7 @@ export default function GalatKatalog({
       {error.digest && <p className="text-sm">Kode: {error.digest}</p>}
       <button
         type="button"
-        onClick={() => retry()}
+        onClick={() => reset()}
         className="rounded border px-3 py-1"
       >
         Coba lagi
