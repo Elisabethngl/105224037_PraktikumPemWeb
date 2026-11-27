@@ -82,7 +82,10 @@ Konfigurasi ini membantu proses debugging dengan menampilkan setiap kueri SQL ya
 
 Debugger VS Code dikonfigurasi menggunakan konfigurasi `"Next.js: debug server-side"` di atas. Breakpoint ditempatkan pada baris `const item = await ambilItem(id);` di file `app/katalog/[id]/page.tsx` (Server Component `DetailItem`). Saat mengakses rute `/katalog/1` di peramban, eksekusi berhenti di titik tersebut dan panel Variables menampilkan nilai parameter `id` serta konteks eksekusi server.
 
-> *Catatan: Tangkapan layar debugger disisipkan saat sesi praktikum laboratorium berlangsung di VS Code.*
+Berikut bukti aplikasi AgroMarket berjalan pada server pengembangan Next.js 16.4.0 (Turbopack) di `localhost:3000`:
+
+![Aplikasi AgroMarket Berjalan di localhost:3000](../hasil%20screenshot/modul7-app-running-localhost.jpg)
+*Gambar 1: Tangkapan layar aplikasi AgroMarket berjalan di peramban Chrome pada localhost:3000 dengan indikator Next.js 16.4.0 Turbopack aktif.*
 
 ---
 
