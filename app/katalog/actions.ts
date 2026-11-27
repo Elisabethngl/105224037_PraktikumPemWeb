@@ -10,9 +10,15 @@ import type { StatusForm } from "@/lib/status-form";
 
 function bacaForm(formData: FormData) {
   const mentah = Object.fromEntries(formData);
+  // Konversi nilai checkbox/select ke string "true"/"false" agar z.stringbool() bekerja
+  const nilaiTersedia = formData.has("tersedia")
+    ? formData.get("tersedia") === "on" || mentah.tersedia === "true"
+      ? "true"
+      : "false"
+    : "false";
   const hasil = skemaItem.safeParse({
     ...mentah,
-    tersedia: formData.get("tersedia") === "on" || mentah.tersedia === "true",
+    tersedia: nilaiTersedia,
   });
   return { hasil, mentah };
 }
@@ -118,10 +124,21 @@ export async function ubahItem(
 }
 
 export async function hapusItem(id: number) {
-  await prisma.$transaction([
-    prisma.ulasan.deleteMany({ where: { itemId: id } }),
-    prisma.item.delete({ where: { id } }),
-  ]);
+  try {
+    await prisma.$transaction([
+      prisma.ulasan.deleteMany({ where: { itemId: id } }),
+      prisma.item.delete({ where: { id } }),
+    ]);
+  } catch (e) {
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === "P2025"
+    ) {
+      // Item sudah dihapus oleh pengguna lain; arahkan saja ke katalog
+    } else {
+      throw e;
+    }
+  }
 
   revalidatePath("/katalog");
   redirect("/katalog");
