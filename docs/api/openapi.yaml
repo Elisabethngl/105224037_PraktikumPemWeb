@@ -1,0 +1,295 @@
+openapi: 3.1.0
+info:
+  title: Katalog Item API — AgroMarket
+  version: 0.3.0
+  description: API produk AgroMarket (sarana pertanian, pupuk, dan pestisida). Semua galat memakai Problem Details (RFC 9457).
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:3000/api/v1
+security: [] # belum ada autentikasi; diisi pada Modul 10
+paths:
+  /item:
+    get:
+      summary: Daftar item dengan paginasi
+      operationId: daftarItem
+      parameters:
+        - name: halaman
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: batas
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: kategori
+          in: query
+          schema:
+            $ref: "#/components/schemas/Kategori"
+      responses:
+        "200":
+          description: Satu halaman item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HalamanItem"
+        "400":
+          $ref: "#/components/responses/Problem"
+    post:
+      summary: Membuat item baru
+      operationId: buatItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemBaru"
+      responses:
+        "201":
+          description: Item dibuat
+          headers:
+            Location:
+              description: URL item baru
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /item/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdItem"
+    get:
+      summary: Detail satu item
+      operationId: ambilItem
+      responses:
+        "200":
+          description: Item ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    patch:
+      summary: Mengubah sebagian field item
+      operationId: ubahItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemUbah"
+      responses:
+        "200":
+          description: Item diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      summary: Menghapus satu item
+      operationId: hapusItem
+      responses:
+        "204":
+          description: Item dihapus tanpa body balasan
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /item/{id}/ulasan:
+    parameters:
+      - $ref: "#/components/parameters/IdItem"
+    get:
+      summary: Daftar ulasan untuk satu item
+      operationId: daftarUlasanItem
+      responses:
+        "200":
+          description: Daftar ulasan item ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DaftarUlasan"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+components:
+  parameters:
+    IdItem:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    Kategori:
+      type: string
+      enum:
+        - Pupuk Tani
+        - Obat Racun & Hama
+        - Benih Unggul
+        - Alat Pertanian
+    ItemBaru:
+      type: object
+      required:
+        - judul
+        - kategori
+        - deskripsi
+      properties:
+        judul:
+          type: string
+          minLength: 3
+          maxLength: 80
+        kategori:
+          $ref: "#/components/schemas/Kategori"
+        deskripsi:
+          type: string
+          minLength: 10
+          maxLength: 300
+        tersedia:
+          type: boolean
+          default: true
+    ItemUbah:
+      type: object
+      minProperties: 1
+      properties:
+        judul:
+          type: string
+          minLength: 3
+          maxLength: 80
+        kategori:
+          $ref: "#/components/schemas/Kategori"
+        deskripsi:
+          type: string
+          minLength: 10
+          maxLength: 300
+        tersedia:
+          type: boolean
+    Item:
+      allOf:
+        - $ref: "#/components/schemas/ItemBaru"
+        - type: object
+          required:
+            - id
+          properties:
+            id:
+              type: integer
+            gambar:
+              type:
+                - string
+                - "null"
+            dibuatPada:
+              type: string
+              format: date-time
+    HalamanItem:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        meta:
+          type: object
+          required:
+            - halaman
+            - batas
+            - total
+          properties:
+            halaman:
+              type: integer
+            batas:
+              type: integer
+            total:
+              type: integer
+    Ulasan:
+      type: object
+      required:
+        - id
+        - nama
+        - nilai
+        - komentar
+        - itemId
+      properties:
+        id:
+          type: integer
+        nama:
+          type: string
+        nilai:
+          type: integer
+          minimum: 1
+          maximum: 5
+        komentar:
+          type: string
+        dibuatPada:
+          type: string
+          format: date-time
+        itemId:
+          type: integer
+    DaftarUlasan:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ulasan"
+    Problem:
+      type: object
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+  responses:
+    Problem:
+      description: Galat dalam format Problem Details (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
