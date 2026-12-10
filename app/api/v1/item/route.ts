@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { bacaJson, galatValidasi, problem } from "@/lib/api/problem";
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
         kategori: keKategoriPrisma(hasil.data.kategori),
       },
     });
+    revalidateTag("item", "max");
     return Response.json(serialisasiItem(item), {
       status: 201,
       headers: { Location: `/api/v1/item/${item.id}` },

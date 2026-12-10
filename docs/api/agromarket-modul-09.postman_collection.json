@@ -1,0 +1,84 @@
+{
+  "info": {
+    "name": "AgroMarket API v1 — Modul 9",
+    "description": "Koleksi endpoint AgroMarket (/api/v1/item dan /api/v1/cuaca) untuk Modul 8 & Modul 9 Praktikum PAW.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "GET Daftar Item",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/item?halaman=1&batas=10"
+      }
+    },
+    {
+      "name": "POST Buat Item Baru",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"judul\": \"Pupuk Urea Nitrea Uji\",\n  \"kategori\": \"Pupuk Tani\",\n  \"deskripsi\": \"Pupuk nitrogen berkadar 46 persen untuk fase vegetatif tanaman padi.\",\n  \"tersedia\": true\n}"
+        },
+        "url": "{{baseUrl}}/item"
+      }
+    },
+    {
+      "name": "GET Detail Item",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/item/1"
+      }
+    },
+    {
+      "name": "PATCH Ubah Sebagian Item",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tersedia\": false\n}"
+        },
+        "url": "{{baseUrl}}/item/1"
+      }
+    },
+    {
+      "name": "DELETE Hapus Item",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/item/1"
+      }
+    },
+    {
+      "name": "GET Daftar Ulasan Item",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/item/1/ulasan"
+      }
+    },
+    {
+      "name": "GET Suhu Kampus (Open-Meteo)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/cuaca"
+      }
+    }
+  ]
+}
