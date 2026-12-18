@@ -8,31 +8,100 @@ datasource db {
 }
 
 enum Kategori {
-  Pupuk_Tani      @map("Pupuk Tani")
+  Pupuk_Tani @map("Pupuk Tani")
   Obat_Racun_Hama @map("Obat Racun & Hama")
-  Benih_Unggul    @map("Benih Unggul")
-  Alat_Pertanian  @map("Alat Pertanian")
+  Benih_Unggul @map("Benih Unggul")
+  Alat_Pertanian @map("Alat Pertanian")
 }
 
 model Item {
-  id          Int       @id @default(autoincrement())
-  judul       String    @unique
-  kategori    Kategori
-  deskripsi   String
-  tersedia    Boolean   @default(true)
-  gambar      String?
-  dibuatPada  DateTime  @default(now())
-  ulasan      Ulasan[]
+  id         Int      @id @default(autoincrement())
+  judul      String   @unique
+  kategori   Kategori
+  deskripsi  String
+  tersedia   Boolean  @default(true)
+  gambar     String?
+  dibuatPada DateTime @default(now())
+  pemilikId  String?
+  pemilik    User?    @relation(fields: [pemilikId], references: [id], onDelete: Cascade)
+  ulasan     Ulasan[]
+
+  @@index([pemilikId])
 }
 
 model Ulasan {
-  id          Int       @id @default(autoincrement())
-  nama        String
-  nilai       Int
-  komentar    String
-  dibuatPada  DateTime  @default(now())
-  itemId      Int
-  item        Item      @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  id         Int      @id @default(autoincrement())
+  nama       String
+  nilai      Int
+  komentar   String
+  dibuatPada DateTime @default(now())
+  itemId     Int
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Restrict)
 
   @@unique([itemId, nama])
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  role          String?   @default("PENGGUNA")
+  sessions      Session[]
+  accounts      Account[]
+  items         Item[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
 }

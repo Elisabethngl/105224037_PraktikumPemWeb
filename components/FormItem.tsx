@@ -1,16 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { simpanItem } from "@/app/katalog/actions";
-import type { StatusForm } from "@/lib/status-form";
+import { buatItem, type StatusAksi } from "@/app/dasbor/actions";
 
-const awal: StatusForm = {};
-const kolom = "mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600";
+const awal: StatusAksi = {};
+const kolom =
+  "mt-1 block w-full rounded border border-gray-300 px-3 py-2 focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600";
 
 export default function FormItem() {
-  const [status, aksi, pending] = useActionState(simpanItem, awal);
-  const g = status.galat;
-  const n = status.nilai;
+  const [status, aksi, pending] = useActionState(buatItem, awal);
 
   return (
     <form action={aksi} className="mt-6 space-y-4">
@@ -24,14 +22,8 @@ export default function FormItem() {
           required
           minLength={3}
           maxLength={80}
-          defaultValue={n?.judul}
           className={kolom}
-          aria-invalid={!!g?.judul}
-          aria-describedby="galat-judul"
         />
-        <p id="galat-judul" className="mt-1 text-sm text-red-600 font-medium">
-          {g?.judul?.[0]}
-        </p>
       </div>
 
       <div>
@@ -42,11 +34,8 @@ export default function FormItem() {
           id="kategori"
           name="kategori"
           required
-          key={n?.kategori ?? "awal"}
-          defaultValue={n?.kategori ?? ""}
+          defaultValue=""
           className={kolom}
-          aria-invalid={!!g?.kategori}
-          aria-describedby="galat-kategori"
         >
           <option value="" disabled>
             Pilih kategori
@@ -56,9 +45,6 @@ export default function FormItem() {
           <option value="Benih Unggul">Benih Unggul</option>
           <option value="Alat Pertanian">Alat Pertanian</option>
         </select>
-        <p id="galat-kategori" className="mt-1 text-sm text-red-600 font-medium">
-          {g?.kategori?.[0]}
-        </p>
       </div>
 
       <div>
@@ -72,14 +58,8 @@ export default function FormItem() {
           minLength={10}
           maxLength={300}
           rows={4}
-          defaultValue={n?.deskripsi}
           className={kolom}
-          aria-invalid={!!g?.deskripsi}
-          aria-describedby="galat-deskripsi"
         />
-        <p id="galat-deskripsi" className="mt-1 text-sm text-red-600 font-medium">
-          {g?.deskripsi?.[0]}
-        </p>
       </div>
 
       <label className="flex items-center gap-2 cursor-pointer text-gray-800 font-medium">

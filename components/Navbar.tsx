@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Sprout, ShoppingBasket, ShieldCheck } from 'lucide-react';
+import { TombolKeluar } from '@/components/TombolKeluar';
 
 export const Navbar: React.FC = () => {
   return (
@@ -44,6 +45,31 @@ export const Navbar: React.FC = () => {
             >
               Beranda & Katalog
             </Link>
+
+            <Link
+              href="/katalog"
+              className="text-xs font-semibold px-3 py-2 rounded-lg text-emerald-200 hover:text-white transition hover:bg-emerald-900"
+            >
+              Katalog DB
+            </Link>
+
+            <Link
+              href="/dasbor"
+              className="text-xs font-semibold px-3 py-2 rounded-lg text-emerald-200 hover:text-white transition hover:bg-emerald-900"
+            >
+              Dasbor
+            </Link>
+
+            <Link
+              href="/masuk"
+              className="text-xs font-semibold px-3 py-2 rounded-lg text-emerald-200 hover:text-white transition hover:bg-emerald-900"
+            >
+              Masuk
+            </Link>
+
+            <div className="text-xs font-semibold px-2 py-1 text-emerald-200 hover:text-white">
+              <TombolKeluar />
+            </div>
 
             <Link
               href="/order"

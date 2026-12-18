@@ -1,9 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import Link from "next/link";
 import Bagian from "@/components/Bagian";
 import DaftarItem from "@/components/DaftarItem";
-import { ambilDaftarItem } from "@/lib/data";
+import KartuCuaca from "@/components/KartuCuaca";
+import { daftarItemPublik } from "@/lib/layanan/item";
 
 export const metadata: Metadata = {
   title: "Katalog Sarana Pertanian | AgroMarket",
@@ -11,8 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HalamanKatalog() {
-  await connection();
-  const items = await ambilDaftarItem();
+  const { items, diambilPada } = await daftarItemPublik();
 
   return (
     <main id="konten" className="mx-auto max-w-6xl p-4 space-y-6">
@@ -22,6 +22,22 @@ export default async function HalamanKatalog() {
           <p className="mt-1 text-sm text-gray-600">
             Jelajahi pupuk organik/anorganik, pestisida terdaftar Kementan RI, dan perlengkapan semprot modern.
           </p>
+          <p className="mt-1 text-xs text-gray-500">
+            Data diambil pukul{" "}
+            {new Date(diambilPada).toLocaleTimeString("id-ID", {
+              timeZone: "Asia/Jakarta",
+            })}{" "}
+            WIB
+          </p>
+          <Suspense
+            fallback={
+              <p className="mt-2 text-sm text-gray-500">
+                Memuat suhu kampus…
+              </p>
+            }
+          >
+            <KartuCuaca />
+          </Suspense>
         </div>
         <Link
           href="/katalog/tambah"

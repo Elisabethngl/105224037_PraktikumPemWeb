@@ -4,14 +4,21 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { ambilSesi } from "@/lib/dal";
+import { boleh } from "@/lib/otorisasi";
 import { skemaUlasan } from "@/lib/skema";
 import type { StatusForm } from "@/lib/status-form";
 
 export async function tambahUlasan(
   itemId: number,
   _prev: StatusForm,
-  formData: FormData
+  formData: FormData,
 ): Promise<StatusForm> {
+  const p = await ambilSesi();
+  if (!p) {
+    return { pesan: "Silakan masuk terlebih dahulu." };
+  }
+
   const hasil = skemaUlasan.safeParse(Object.fromEntries(formData));
   if (!hasil.success) {
     return { galat: z.flattenError(hasil.error).fieldErrors };
@@ -35,6 +42,10 @@ export async function tambahUlasan(
 }
 
 export async function hapusUlasan(id: number, itemId: number) {
+  const p = await ambilSesi();
+  if (!p || !boleh(p, "item:kelola-semua")) {
+    return;
+  }
   await prisma.ulasan.deleteMany({ where: { id, itemId } });
   revalidatePath(`/katalog/${itemId}`);
 }

@@ -7,13 +7,17 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node test/crypto.test.mjs && node test/access-control.test.mjs",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:legacy": "node test/crypto.test.mjs && node test/access-control.test.mjs",
     "test:security": "node test/access-control.test.mjs",
-    "test:pemweb": "tsx scripts/test_modul6.ts"
+    "test:pemweb": "tsx scripts/test_modul6.ts",
+    "db:test": "dotenv -e .env.test -- prisma migrate deploy"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "better-auth": "^1.7.30",
     "dotenv": "^18.0.9",
     "lucide-react": "^1.16.0",
     "next": "16.4.0",
@@ -25,15 +29,19 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.0",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8.4.2",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^5.1.2"
   }
 }
