@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { ambilSesi } from "@/lib/dal";
+import { boleh } from "@/lib/otorisasi";
 import { bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import {
   judulDuplikat,
@@ -10,7 +12,7 @@ import {
 } from "@/lib/api/item-mapper";
 import { skemaItemBaru, skemaKueriItem } from "@/lib/skema";
 
-// GET /api/v1/item?halaman=1&batas=10&kategori=Pupuk%20Tani
+// GET /api/v1/item?halaman=1&batas=10&kategori=Pupuk%20Tani (publik)
 export async function GET(request: NextRequest) {
   const kueri = skemaKueriItem.safeParse(
     Object.fromEntries(request.nextUrl.searchParams),
@@ -41,8 +43,20 @@ export async function GET(request: NextRequest) {
   });
 }
 
-// POST /api/v1/item
+// POST /api/v1/item (wajib sesi + izin item:buat; pemilikId selalu dari sesi)
 export async function POST(request: Request) {
+  const p = await ambilSesi();
+  if (!p) {
+    return problem(401, "Unauthorized", {
+      detail: "Silakan masuk terlebih dahulu.",
+    });
+  }
+  if (!boleh(p, "item:buat")) {
+    return problem(403, "Forbidden", {
+      detail: "Peran Anda tidak memiliki izin ini.",
+    });
+  }
+
   const body = await bacaJson(request);
   if (!body.ok) return body.res;
 
@@ -54,6 +68,7 @@ export async function POST(request: Request) {
       data: {
         ...hasil.data,
         kategori: keKategoriPrisma(hasil.data.kategori),
+        pemilikId: p.id,
       },
     });
     revalidateTag("item", "max");

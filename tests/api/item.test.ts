@@ -7,9 +7,11 @@ vi.mock("next/cache", () => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
+vi.mock("@/lib/dal", () => ({ ambilSesi: vi.fn() }));
 
 import { revalidateTag } from "next/cache";
 import { Kategori } from "@/generated/prisma/client";
+import { ambilSesi } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { GET, POST } from "@/app/api/v1/item/route";
 
@@ -21,6 +23,18 @@ describe("Route Handler /api/v1/item", () => {
     vi.clearAllMocks();
     await prisma.ulasan.deleteMany();
     await prisma.item.deleteMany();
+    await prisma.user.upsert({
+      where: { id: "uji-admin" },
+      update: {},
+      create: {
+        id: "uji-admin",
+        name: "uji-admin",
+        email: "uji-admin@contoh.test",
+        emailVerified: false,
+        role: "ADMIN",
+      },
+    });
+    vi.mocked(ambilSesi).mockResolvedValue({ id: "uji-admin", peran: "ADMIN" });
     await prisma.item.create({
       data: {
         judul: "Pupuk Uji Sintetis NPK 16-16-16",

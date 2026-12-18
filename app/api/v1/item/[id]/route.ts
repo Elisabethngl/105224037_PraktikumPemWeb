@@ -1,10 +1,12 @@
 import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { ambilSesi } from "@/lib/dal";
+import { cakupanItem } from "@/lib/otorisasi";
+import { hapusItemMilik } from "@/lib/layanan/item";
 import { bacaId, bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import {
   judulDuplikat,
   keKategoriPrisma,
-  rekamanTidakAda,
   serialisasiItem,
 } from "@/lib/api/item-mapper";
 import { skemaItemUbah } from "@/lib/skema";
@@ -17,7 +19,7 @@ const idTidakSah = () =>
 const tidakAda = (id: number) =>
   problem(404, "Not Found", { detail: `Item ${id} tidak ditemukan.` });
 
-// GET /api/v1/item/{id}
+// GET /api/v1/item/{id} (katalog publik)
 export async function GET(_request: Request, { params }: Ctx) {
   const id = await bacaId(params);
   if (id === null) return idTidakSah();
@@ -26,8 +28,15 @@ export async function GET(_request: Request, { params }: Ctx) {
   return item ? Response.json(serialisasiItem(item)) : tidakAda(id);
 }
 
-// PATCH /api/v1/item/{id}: ubah sebagian field
+// PATCH /api/v1/item/{id}: wajib sesi + cakupan kepemilikan
 export async function PATCH(request: Request, { params }: Ctx) {
+  const p = await ambilSesi();
+  if (!p) {
+    return problem(401, "Unauthorized", {
+      detail: "Silakan masuk terlebih dahulu.",
+    });
+  }
+
   const id = await bacaId(params);
   if (id === null) return idTidakSah();
 
@@ -36,6 +45,12 @@ export async function PATCH(request: Request, { params }: Ctx) {
 
   const hasil = skemaItemUbah.safeParse(body.data);
   if (!hasil.success) return galatValidasi(hasil.error);
+
+  const target = await prisma.item.findFirst({
+    where: { id, ...cakupanItem(p) },
+    select: { id: true },
+  });
+  if (!target) return tidakAda(id);
 
   const { kategori, ...sisa } = hasil.data;
   const data = kategori
@@ -47,7 +62,6 @@ export async function PATCH(request: Request, { params }: Ctx) {
     revalidateTag("item", "max");
     return Response.json(serialisasiItem(item));
   } catch (e) {
-    if (rekamanTidakAda(e)) return tidakAda(id);
     if (judulDuplikat(e)) {
       return problem(409, "Conflict", {
         detail: "Judul item sudah digunakan oleh item lain.",
@@ -57,25 +71,37 @@ export async function PATCH(request: Request, { params }: Ctx) {
   }
 }
 
-// DELETE /api/v1/item/{id}
+// DELETE /api/v1/item/{id}: wajib sesi + cakupan kepemilikan + cek ulasan
 export async function DELETE(_request: Request, { params }: Ctx) {
-  const id = await bacaId(params);
-  if (id === null) return idTidakSah();
-
-  const jumlahUlasan = await prisma.ulasan.count({ where: { itemId: id } });
-  if (jumlahUlasan > 0) {
-    return problem(409, "Conflict", {
-      detail: `Item ${id} masih memiliki ${jumlahUlasan} ulasan.`,
+  const p = await ambilSesi();
+  if (!p) {
+    return problem(401, "Unauthorized", {
+      detail: "Silakan masuk terlebih dahulu.",
     });
   }
 
-  try {
-    await prisma.item.delete({ where: { id } });
-    revalidateTag("item", "max");
-  } catch (e) {
-    if (rekamanTidakAda(e)) return tidakAda(id);
-    throw e;
+  const id = await bacaId(params);
+  if (id === null) return idTidakSah();
+
+  // Periksa keberadaan dalam cakupan kepemilikan terlebih dahulu agar ID milik orang lain selalu 404
+  const target = await prisma.item.findFirst({
+    where: { id, ...cakupanItem(p) },
+    select: { id: true, _count: { select: { ulasan: true } } },
+  });
+  if (!target) {
+    return problem(404, "Not Found", { detail: "Item tidak ditemukan." });
   }
 
+  if (target._count.ulasan > 0) {
+    return problem(409, "Conflict", {
+      detail: `Item ${id} masih memiliki ${target._count.ulasan} ulasan.`,
+    });
+  }
+
+  if (!(await hapusItemMilik(p, id))) {
+    return problem(404, "Not Found", { detail: "Item tidak ditemukan." });
+  }
+
+  revalidateTag("item", "max");
   return new Response(null, { status: 204 });
 }

@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { keKategoriPrisma } from "@/lib/api/item-mapper";
+import { ambilSesi } from "@/lib/dal";
+import { boleh, cakupanItem } from "@/lib/otorisasi";
 import { skemaItem } from "@/lib/skema";
 import type { StatusForm } from "@/lib/status-form";
 
@@ -19,8 +22,12 @@ function bacaForm(formData: FormData) {
 
 export async function tambahItem(
   _prev: StatusForm,
-  formData: FormData
+  formData: FormData,
 ): Promise<StatusForm> {
+  const p = await ambilSesi();
+  if (!p) return { pesan: "Silakan masuk terlebih dahulu." };
+  if (!boleh(p, "item:buat")) return { pesan: "Akses ditolak." };
+
   const { hasil, mentah } = bacaForm(formData);
   const nilai = {
     judul: String(mentah.judul ?? ""),
@@ -41,9 +48,10 @@ export async function tambahItem(
     const item = await prisma.item.create({
       data: {
         judul: hasil.data.judul,
-        kategori: hasil.data.kategori as any,
+        kategori: keKategoriPrisma(hasil.data.kategori),
         deskripsi: hasil.data.deskripsi,
         tersedia: Boolean(hasil.data.tersedia),
+        pemilikId: p.id,
       },
     });
     id = item.id;
@@ -60,6 +68,7 @@ export async function tambahItem(
   }
 
   revalidatePath("/katalog");
+  revalidatePath("/dasbor");
   redirect(`/katalog/${id}`);
 }
 
@@ -68,8 +77,11 @@ export const simpanItem = tambahItem;
 export async function ubahItem(
   id: number,
   _prev: StatusForm,
-  formData: FormData
+  formData: FormData,
 ): Promise<StatusForm> {
+  const p = await ambilSesi();
+  if (!p) return { pesan: "Silakan masuk terlebih dahulu." };
+
   const { hasil, mentah } = bacaForm(formData);
   const nilai = {
     judul: String(mentah.judul ?? ""),
@@ -86,27 +98,25 @@ export async function ubahItem(
   }
 
   try {
-    await prisma.item.update({
-      where: { id },
+    const diperbarui = await prisma.item.updateMany({
+      where: { id, ...cakupanItem(p) },
       data: {
         judul: hasil.data.judul,
-        kategori: hasil.data.kategori as any,
+        kategori: keKategoriPrisma(hasil.data.kategori),
         deskripsi: hasil.data.deskripsi,
         tersedia: Boolean(hasil.data.tersedia),
       },
     });
+    if (diperbarui.count === 0) {
+      return { pesan: "Item tidak ditemukan atau bukan milik Anda." };
+    }
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError) {
-      if (e.code === "P2002") {
-        return {
-          galat: { judul: ["Judul item sudah terdaftar"] },
-          pesan: "Judul sudah digunakan item lain.",
-          nilai,
-        };
-      }
-      if (e.code === "P2025") {
-        return { pesan: "Item tidak ditemukan atau sudah dihapus." };
-      }
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return {
+        galat: { judul: ["Judul item sudah terdaftar"] },
+        pesan: "Judul sudah digunakan item lain.",
+        nilai,
+      };
     }
     console.error("ubahItem gagal:", e);
     return { pesan: "Perubahan gagal disimpan.", nilai };
@@ -118,11 +128,23 @@ export async function ubahItem(
 }
 
 export async function hapusItem(id: number) {
+  const p = await ambilSesi();
+  if (!p) redirect("/masuk");
+
+  const target = await prisma.item.findFirst({
+    where: { id, ...cakupanItem(p) },
+    select: { id: true },
+  });
+  if (!target) {
+    redirect("/katalog");
+  }
+
   await prisma.$transaction([
     prisma.ulasan.deleteMany({ where: { itemId: id } }),
-    prisma.item.delete({ where: { id } }),
+    prisma.item.deleteMany({ where: { id, ...cakupanItem(p) } }),
   ]);
 
   revalidatePath("/katalog");
+  revalidatePath("/dasbor");
   redirect("/katalog");
 }

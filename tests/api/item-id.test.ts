@@ -6,9 +6,11 @@ vi.mock("next/cache", () => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
+vi.mock("@/lib/dal", () => ({ ambilSesi: vi.fn() }));
 
 import { revalidateTag } from "next/cache";
 import { Kategori } from "@/generated/prisma/client";
+import { ambilSesi } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { DELETE, GET, PATCH } from "@/app/api/v1/item/[id]/route";
 
@@ -24,6 +26,7 @@ describe("Route Handler /api/v1/item/[id]", () => {
       throw new Error("Uji wajib menggunakan basis data produk_test!");
     }
     vi.clearAllMocks();
+    vi.mocked(ambilSesi).mockResolvedValue({ id: "uji-admin", peran: "ADMIN" });
     await prisma.ulasan.deleteMany();
     await prisma.item.deleteMany();
     const item = await prisma.item.create({

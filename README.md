@@ -129,6 +129,7 @@ npm test
 
 ### B. Tech Stack yang Digunakan
 * **Framework**: Next.js 16.4.0 (App Router, Server Components & Server Actions)
+* **Autentikasi & Sesi**: Better Auth `1.7.30` (email & kata sandi dengan hash `scrypt`, sesi basis data, adaptor Prisma)
 * **User Interface**: React 19, Tailwind CSS v4, Lucide React
 * **Basis Data**: PostgreSQL 18
 * **ORM & Database Driver**: Prisma ORM 7.10.1 (`@prisma/client`, `@prisma/adapter-pg`, driver `pg`)
