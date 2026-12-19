@@ -5,8 +5,8 @@ Proyek aplikasi web terintegrasi untuk mata kuliah **Pengembangan Aplikasi Web**
 - **Nama Mahasiswa**: Elisabeth Nainggolan
 - **NIM**: 105224037
 - **Repository**: [105224037_PraktikumPemWeb](https://github.com/Elisabethngl/105224037_PraktikumPemWeb.git)
-- **Versi Rilis / Tag Terbaru**: **`v0.3`** (Milestone 3 Pemweb — Integrasi API, Autentikasi, Otorisasi, dan Keamanan Aplikasi)
-- **Riwayat Tag**: `v0.1` (Milestone 1) → `v0.2` (Milestone 2 & Kriptografi) → `sec-0.2` (Keamanan Siber) → **`v0.3` (Milestone 3)**
+- **Versi Rilis / Tag Terbaru**: **`v0.3`** (Milestone 3 Pemweb) & **`sec-0.3`** (Tugas 3 Keamanan Siber)
+- **Riwayat Tag**: `v0.1` → `sec-0.1` → `v0.2` → `sec-0.2` → **`v0.3`** → **`sec-0.3`**
 
 ---
 
@@ -173,4 +173,6 @@ npm run build
   - [Modul 8 — Route Handlers & OpenAPI](docs/praktikum/modul-08.md)
   - [Modul 9 — Layanan Eksternal, Cache & Vitest](docs/praktikum/modul-09.md)
   - [Modul 10 — Better Auth, RBAC & Uji Akses](docs/praktikum/modul-10.md)
-- **Artefak Keamanan Siber (`sec-0.2`)**: [threat-model.md](threat-model.md), [risk-register.md](risk-register.md), [security/access-tests.md](security/access-tests.md), [lynis-after.txt](lynis-after.txt), [image-scan-after.txt](image-scan-after.txt), [sbom.cdx.json](sbom.cdx.json)
+- **Artefak Keamanan Siber (`sec-0.2` & `sec-0.3`)**:
+  - **Tugas 3 (`sec-0.3`)**: [Laporan Bagian A](security/laporan-bagian-a.md), [Laporan Bagian B](security/laporan-bagian-b.md), [Playbook Incident Response](security/incident-playbook.md), [Simulasi Insiden](security/incident-simulation.md), [Panduan Demo `sec-0.3`](security/demonstration-sec-0.3.md), [Nginx TLS Config](security/nginx/agromarket.conf), [UFW & NTP Script](security/ufw-segmentation.sh), [Backup/Restore Script](security/backup-restore.sh), [`.gitleaks.toml`](.gitleaks.toml)
+  - **Tugas 1–2 (`sec-0.1` / `sec-0.2`)**: [threat-model.md](threat-model.md), [risk-register.md](risk-register.md), [security/access-tests.md](security/access-tests.md), [lynis-after.txt](lynis-after.txt), [image-scan-after.txt](image-scan-after.txt), [sbom.cdx.json](sbom.cdx.json)

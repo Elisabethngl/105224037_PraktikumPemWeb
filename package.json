@@ -11,6 +11,7 @@
     "test:run": "vitest run",
     "test:legacy": "node test/crypto.test.mjs && node test/access-control.test.mjs",
     "test:security": "node test/access-control.test.mjs",
+    "security:demo": "node scripts/security-demo.mjs",
     "test:pemweb": "tsx scripts/test_modul6.ts",
     "db:test": "dotenv -e .env.test -- prisma migrate deploy"
   },

@@ -1,0 +1,37 @@
+title = "AgroMarket Secret Detection Config (sec-0.3)"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "agromarket-postgres-url-password"
+description = "Mendeteksi URL PostgreSQL dengan kredensial hardcoded"
+regex = '''postgres(?:ql)?://[^:\s"']+:(?!<|\$|YOUR_|password|PASSWORD|\[)[^@\s"']+@'''
+tags = ["database", "secret"]
+
+[[rules]]
+id = "agromarket-docker-fallback-password"
+description = "Mendeteksi fallback password hardcoded pada Docker Compose"
+regex = '''DB_PASSWORD:-[^}\s]+'''
+tags = ["docker", "secret"]
+
+[[rules]]
+id = "agromarket-master-key-hex"
+description = "Mendeteksi kunci master AES-256 hex hardcoded"
+regex = '''AGROMARKET_MASTER_KEY\s*=\s*['"]?[0-9a-fA-F]{32,}'''
+tags = ["crypto", "key"]
+
+[[rules]]
+id = "agromarket-better-auth-secret"
+description = "Mendeteksi BETTER_AUTH_SECRET hardcoded"
+regex = '''BETTER_AUTH_SECRET\s*=\s*['"]?[A-Za-z0-9+/=_-]{16,}'''
+tags = ["auth", "secret"]
+
+[allowlist]
+description = "Kecualikan berkas contoh kosong, lockfile, dan SBOM"
+paths = [
+  '''^\.env\.example$''',
+  '''^package-lock\.json$''',
+  '''^sbom\.cdx\.json$''',
+  '''^security/sbom\.cdx\.json$''',
+]

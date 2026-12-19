@@ -1,29 +1,62 @@
 # ==============================================================================
-# DOCKER COMPOSE HARDENED STACK — AGROMARKET
-# Tugas 2 Keamanan Siber (Penanda sec-0.2)
+# DOCKER COMPOSE HARDENED STACK — AGROMARKET (sec-0.3)
+# Tugas 3 Keamanan Siber: Segmentasi Jaringan, TLS 1.2/1.3, Tanpa Secrets Hardcoded
 #
-# Kriteria Kepatuhan Rubrik:
-# 1. Pengguna Non-Root: App (UID 10001), DB (UID 999).
-# 2. Capability Dibatasi: cap_drop ALL, security_opt no-new-privileges.
-# 3. Port app (3000) dan db (5432) TIDAK DIPUBLIKASIKAN ke host publik (Isolated).
-# 4. Rujukan Risiko Tugas 1:
-#    - R-02 / T-07: Mengisolasi database dari paparan internet publik.
-#    - T-10: Mencegah Container Escape via capability dropping & non-root user.
+# Kriteria Kepatuhan:
+# 1. Zero Hardcoded Secrets: seluruh kredensial wajib dari .env (${VAR:?...}).
+# 2. Segmentasi 2 Jaringan:
+#    - agro-edge-net (public DMZ): hanya proxy Nginx (80/443).
+#    - agro-internal-net (internal: true): proxy <-> app (3000) <-> db (5432).
+# 3. Port app (3000) dan db (5432) TIDAK DIPUBLIKASIKAN ke host.
+# 4. Non-root user, cap_drop ALL, no-new-privileges, read_only root filesystem.
+# 5. Zona waktu UTC tersinkron + log JSON terotasi untuk korelasi insiden.
 # ==============================================================================
-
-version: '3.8'
 
 services:
   # ============================================================================
-  # SERVICE 1: POSTGRESQL 18 DATABASE (DS-01 ORDER STORE & DS-02 KATALOG)
+  # SERVICE 1: NGINX REVERSE PROXY (TLSv1.2 & TLSv1.3 ONLY)
+  # ============================================================================
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: agromarket-proxy
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: UTC
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./security/nginx/agromarket.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs:ro
+      - security_logs:/var/log/nginx
+    depends_on:
+      - app
+    networks:
+      - agro-edge-net
+      - agro-internal-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # ============================================================================
+  # SERVICE 2: POSTGRESQL 18 DATABASE (TERISOLASI INTERNAL)
   # ============================================================================
   db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     container_name: agromarket-db
     restart: unless-stopped
-    # 1. Non-root user: PostgreSQL dijalankan sebagai UID 999 (postgres)
     user: "999:999"
-    # 2. Pembatasan Capability: Lepas semua kapabilitas Linux bawaan
     cap_drop:
       - ALL
     cap_add:
@@ -33,24 +66,30 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      POSTGRES_USER: ${DB_USER:-agromarket_admin}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-RahasiaAgro2026!Db}
-      POSTGRES_DB: ${DB_NAME:-agromarket}
+      TZ: UTC
+      POSTGRES_USER: ${DB_USER:?DB_USER wajib disetel pada .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib disetel pada .env}
+      POSTGRES_DB: ${DB_NAME:?DB_NAME wajib disetel pada .env}
     volumes:
       - db_data:/var/lib/postgresql/data
-    # 3. PORT TIDAK DIPUBLIKASIKAN KE HOST (Hanya expose ke jaringan internal)
+    # Port 5432 TIDAK dipublikasikan ke host (hanya internal)
     expose:
       - "5432"
     networks:
       - agro-internal-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agromarket_admin -d agromarket || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?DB_USER wajib} -d ${DB_NAME:?DB_NAME wajib} || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   # ============================================================================
-  # SERVICE 2: AGROMARKET NEXT.JS APPLICATION RUNTIME
+  # SERVICE 3: AGROMARKET NEXT.JS APPLICATION RUNTIME (TERISOLASI INTERNAL)
   # ============================================================================
   app:
     build:
@@ -58,38 +97,48 @@ services:
       dockerfile: Dockerfile
     container_name: agromarket-app
     restart: unless-stopped
-    # 1. Non-root user: Next.js dijalankan sebagai pengguna nextjs (UID 10001)
     user: "10001:10001"
-    # 2. Pembatasan Capability Ketat: Hapus SEMUA kemampuan privileged
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
-    # Read-Only Root Filesystem untuk mencegah modifikasi binary / injeksi webshell
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64M
       - /app/.next/cache:rw,noexec,nosuid,size=128M
     environment:
+      TZ: UTC
       NODE_ENV: production
-      DATABASE_URL: "postgresql://agromarket_admin:RahasiaAgro2026!Db@db:5432/agromarket?schema=public"
-      DEMO_HASH_SALT: "${DEMO_HASH_SALT:-4a7f9c2e1b8d3a6f5e0c7b2a9d4f8e1c}"
-      DEMO_PASSWORD_HASH: "${DEMO_PASSWORD_HASH:-e7207738d45fab02928bcbbeecca4dd8d09a0529e6a20f9c986799d294f7ff2fc9d4d21e39bd716464cca1d54e587c1b0ee6b9aeb37c31f57484af1751f9f676}"
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL wajib disetel pada .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET wajib disetel pada .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?BETTER_AUTH_URL wajib disetel pada .env}
+      AGROMARKET_MASTER_KEY: ${AGROMARKET_MASTER_KEY:?AGROMARKET_MASTER_KEY wajib disetel pada .env}
+      CUACA_API_URL: ${CUACA_API_URL:-https://api.open-meteo.com/v1/forecast}
     depends_on:
       db:
         condition: service_healthy
-    # 3. PORT TIDAK DIPUBLIKASIKAN KE HOST (Tidak ada direct 0.0.0.0:3000 mapping)
+    # Port 3000 TIDAK dipublikasikan ke host (hanya lewat proxy Nginx)
     expose:
       - "3000"
     networks:
       - agro-internal-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 networks:
-  # Jaringan internal terisolasi: Tidak memiliki gateway publik eksternal langsung
+  # Jaringan DMZ untuk reverse proxy publik (80/443 saja)
+  agro-edge-net:
+    driver: bridge
+  # Jaringan internal terisolasi: tidak memiliki akses keluar/masuk publik langsung
   agro-internal-net:
     driver: bridge
     internal: true
 
 volumes:
   db_data:
+    driver: local
+  security_logs:
     driver: local
