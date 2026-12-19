@@ -41,3 +41,14 @@ node -e "
 const { encryptAEAD, decryptAEAD, generateSymmetricKey } = require('./lib/agroCrypto.ts');
 " 2>/dev/null || node test/crypto.test.mjs
 ```
+
+---
+
+## 3. Panduan Demonstrasi Tugas 3 (`v0.3`, ±3 Menit) — Kunci Publik & Manajemen Kunci
+
+| Waktu | Agenda | Poin yang Dijelaskan | File / Perintah |
+| :---: | :--- | :--- | :--- |
+| **00:00 – 00:50** | **Alur Utama Ed25519 & Perbandingan Alternatif** | Jelaskan mengapa sertifikat izin edar Kementan beralih dari HMAC ke **Ed25519 (RFC 8032)**: mendukung *non-repudiation* karena petani/API hanya memegang kunci publik; lebih ringkas & aman dari nonce reuse dibanding ECDSA/RSA. | `docs/kriptografi-v0.3.md`, `KEPUTUSAN.md` (Bagian 4) |
+| **00:50 – 01:45** | **Siklus Hidup Kunci (`KeyRingManager`)** | Tunjukkan transisi status kunci: **`ACTIVE`** (sign/encrypt baru) → **`VERIFY_ONLY`** (arsip lama tetap valid saat rotasi) → **`REVOKED`** (ditolak fail-closed + `keyBuffer.fill(0)`). Tunjukkan `exportPublicRegistry()` tidak pernah membocorkan `privateKeyPem`. | `lib/kripto/asimetris.ts`, `lib/kripto/key-manager.ts`, `app/api/v1/sertifikat/verifikasi/route.ts` |
+| **01:45 – 02:45** | **Live Demo 14 Uji Otomatis** | Jalankan `npm run test:kripto` — tunjukkan 8 uji Bagian A (5 positif + 3 negatif termasuk API `422`) dan 6 uji Bagian B (3 positif + 3 negatif termasuk pencabutan `REVOKED`). | `npm run test:kripto` |
+| **02:45 – 03:00** | **Penutup & Zero Secrets** | Konfirmasi kunci uji bersifat ephemeral, tidak ada private key di repo, `AI_LOG.md` Sesi 5 tercatat, dan rilis bertag `v0.3`. | `AI_LOG.md`, `git tag -l` |

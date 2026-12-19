@@ -71,4 +71,25 @@
   1. Menjalankan test runner bawaan Node.js melalui perintah `npm test` di terminal lokal dan memastikan seluruh 8 skenario kriptografi lolos (`8 pass, 0 fail`).
   2. Memeriksa integritas berkas `.gitignore` untuk menjamin kunci master `.env*` tidak pernah terlacak (*untracked*) atau ter-commit ke dalam repositori GitHub.
   3. Menguji manual penolakan *fail-closed* saat byte ciphertext diubah secara lokal.
-  4. Memverifikasi bahwa seluruh data identitas petani, alamat pengiriman, dan nomor lisensi yang digunakan dalam pengujian adalah data sintetis (bukan data pengguna nyata).
+  4. Memverifikasi bahwa seluruh data identitas petani, alamat pengiriman, dan nomor lisensi yang digunakan dalam pengujian adalah data sintetis (bukan data pengguna nyata).
+
+---
+
+### Sesi 5: Integrasi Kunci Publik Ed25519 & Manajemen Siklus Hidup Kunci (Tugas 3 Kriptografi — Tag `v0.3`)
+* **Alat AI**: Antigravity Assistant (Google DeepMind)
+* **Tujuan**:
+  1. Mengintegrasikan tanda tangan digital publik **Ed25519 (RFC 8032)** ke alur utama verifikasi sertifikat izin edar produk AgroMarket (`POST /api/v1/sertifikat/verifikasi`).
+  2. Membangun fitur perlindungan amplop pesanan/PII dan manajemen siklus hidup kunci (**`KeyRingManager`**: pembangkitan, penyimpanan metadata tanpa secret, rotasi `ACTIVE` → `VERIFY_ONLY`, pencabutan `REVOKED` + zeroization).
+  3. Melengkapi `KEPUTUSAN.md` dengan perbandingan minimal 2 alternatif desain, menyusun tabel peran kunci & alur data (`docs/kriptografi-v0.3.md`), serta memperbarui `DEMONSTRASI.md`.
+* **Ringkasan Perintah (Prompt Mahasiswa)**:
+  *"Bantu saya mengerjakan Tugas 3 Kriptografi (Integrasi Kriptografi Kunci Publik dan Manajemen Kunci) untuk produk AgroMarket sampai selesai dengan tag `v0.3`, melanjutkan repository yang sama dengan Pemweb dan Keamanan Siber."*
+* **Bagian yang Dipakai / Diubah**:
+  1. `lib/kripto/asimetris.ts`: Pembangkitan pasangan kunci Ed25519, kanonisasi JSON deterministik, `signCertificate`, dan `verifyCertificate` (*fail-closed*).
+  2. `lib/kripto/key-manager.ts`: `KeyRingManager` untuk rotasi dan pencabutan kunci Ed25519 serta kunci simetris AES-256-GCM ber-`kid` (diturunkan lewat HKDF-SHA256).
+  3. `app/api/v1/sertifikat/verifikasi/route.ts`: Route Handler publik `POST /api/v1/sertifikat/verifikasi` dengan validasi Zod dan galat RFC 9457 (`422`).
+  4. `tests/kripto/asimetris-dan-kunci.test.ts`: 14 skenario uji Vitest (8 Bagian A: 5 positif + 3 negatif; 6 Bagian B: 3 positif + 3 negatif) dengan kunci ephemeral runtime & data sintetis.
+  5. `docs/kriptografi-v0.3.md`, `KEPUTUSAN.md`, `DEMONSTRASI.md`, `docs/api/openapi.yaml`, dan `README.md`.
+* **Cara Memeriksa & Validasi Mandiri**:
+  1. Menjalankan `npm run test:kripto` dan memastikan `14 passed (14)`.
+  2. Menjalankan `npx tsc --noEmit` (`0` galat) dan `npx eslint` pada seluruh berkas baru (`0` galat, `0` peringatan).
+  3. Memastikan tidak ada kunci privat, token, password, atau data pribadi nyata di dalam repositori (semua pengujian membangkitkan pasangan kunci Ed25519 sementara saat runtime).

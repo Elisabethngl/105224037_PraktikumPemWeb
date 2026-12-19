@@ -25,6 +25,8 @@ tags:
     description: Integrasi layanan eksternal Open-Meteo untuk pemantauan suhu sekitar
   - name: Pengguna
     description: Endpoint administratif manajemen pengguna (khusus peran ADMIN)
+  - name: Sertifikat
+    description: Verifikasi tanda tangan digital Ed25519 izin edar produk (publik)
 paths:
   /item:
     get:
@@ -242,6 +244,59 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /sertifikat/verifikasi:
+    post:
+      tags: [Sertifikat]
+      summary: Verifikasi tanda tangan digital Ed25519 sertifikat izin edar produk
+      description: >-
+        Endpoint publik untuk memvalidasi keaslian sertifikat izin edar Kementan
+        memakai kunci publik Ed25519 (tanpa menerima atau menyimpan kunci privat).
+      operationId: verifikasiSertifikat
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [publicKeyPem, sertifikat]
+              properties:
+                publicKeyPem:
+                  type: string
+                sertifikat:
+                  type: object
+                  required: [kid, algorithm, signatureBase64, payload]
+                  properties:
+                    kid:
+                      type: string
+                    algorithm:
+                      type: string
+                      enum: [Ed25519]
+                    signatureBase64:
+                      type: string
+                    payload:
+                      type: object
+                      required: [productId, namaProduk, nomorIzinKementan, penerbit, dosisAman, diterbitkanPada]
+                      properties:
+                        productId:
+                          type: string
+                        namaProduk:
+                          type: string
+                        nomorIzinKementan:
+                          type: string
+                        penerbit:
+                          type: string
+                        dosisAman:
+                          type: string
+                        diterbitkanPada:
+                          type: string
+      responses:
+        "200":
+          description: Sertifikat asli dan tanda tangan Ed25519 sah
+        "400":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     sessionCookie:

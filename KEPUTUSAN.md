@@ -97,3 +97,36 @@ $ npm test
 * **Data atau tag yang dimodifikasi ditolak**: **TERPENUHI** (Skenario 5 & Skenario 8 membuktikan penolakan tamper data dan tamper tag).
 * **Kunci yang salah ditolak**: **TERPENUHI** (Skenario 7 membuktikan penolakan kunci salah).
 * **Manipulasi AAD ditolak**: **TERPENUHI** (Skenario 6 membuktikan integritas konteks transaksi terjamin).
+
+---
+
+## 4. Tugas 3 (`v0.3`) — Kriptografi Kunci Publik & Manajemen Kunci (Perbandingan Alternatif)
+
+Pada rilis **`v0.3`**, AgroMarket menambahkan verifikasi tanda tangan digital publik (`Ed25519`) pada alur sertifikat izin edar produk (`POST /api/v1/sertifikat/verifikasi`) serta fitur manajemen siklus hidup kunci dan amplop pesanan terenkripsi (`lib/kripto/key-manager.ts`).
+
+### A. Perbandingan Alternatif Algoritma Tanda Tangan Digital (Bagian A)
+
+| Kriteria | **Ed25519 (RFC 8032) — DIPILIH** | RSA-2048 (PSS / PKCS#1 v1.5) | ECDSA P-256 (NIST) |
+| :--- | :--- | :--- | :--- |
+| **Ukuran Kunci Publik** | Sangat ringkas (**32 byte**) | Besar (256 byte+) | Ringkas (64 byte) |
+| **Ukuran Tanda Tangan** | **64 byte** | 256 byte | ~64–72 byte |
+| **Risiko Nonce Reuse** | **Tidak ada** (deterministik) | Tidak ada | **Tinggi** jika CSPRNG lemah saat signing (dapat membocorkan private key) |
+| **Ketahanan Timing Attack** | Dirancang *constant-time* secara bawaan | Bergantung implementasi padding | Perlu implementasi hati-hati |
+| **Dukungan `node:crypto`** | Bawaan (`crypto.sign` / `verify`) | Bawaan | Bawaan |
+
+**Keputusan**: **`Ed25519`** dipilih untuk verifikasi sertifikat izin edar Kementan di AgroMarket karena ukuran signature ringkas untuk payload JSON/API, aman dari kegagalan nonce acak, *constant-time*, dan didukung penuh oleh `node:crypto` tanpa dependensi eksternal tambahan.
+
+### B. Perbandingan Alternatif Manajemen Siklus Hidup Kunci (Bagian B)
+
+| Kriteria | **KeyRing Berversi (`kid`: `ACTIVE`/`VERIFY_ONLY`/`REVOKED`) + HKDF & Env — DIPILIH** | Satu Kunci Statis Tanpa Rotasi | Managed KMS / CA Komersial (Cloud HSM) |
+| :--- | :--- | :--- | :--- |
+| **Rotasi Tanpa Downtime** | **Ya** (kunci lama turun ke `VERIFY_ONLY`) | Tidak (rotasi langsung memutus arsip lama) | Ya |
+| **Pencabutan Kunci Kompromi** | **Ya** (status `REVOKED` + `keyBuffer.fill(0)` fail-closed) | Tidak tersedia | Ya |
+| **Pemisahan Domain Kunci** | Ya (**HKDF-SHA256** berlabel konteks `kid`) | Rawan *key reuse* | Ya |
+| **Biaya & Kesesuaian Milestone** | **Gratis, lokal, dapat diuji otomatis 100%** | Murah tetapi tidak aman | Berbayar & menambah kompleksitas cloud (relevan pasca-produksi) |
+
+**Keputusan**: **`KeyRingManager` berversi `kid`** dipilih untuk `v0.3` karena memenuhi kebutuhan nyata AgroMarket (rotasi dan pencabutan kunci tanpa downtime serta zeroization saat kompromi) dengan standar industri (`Ed25519`, `HKDF-SHA256`, `AES-256-GCM`) tanpa menciptakan algoritma kriptografi baru.
+
+### C. Hasil Pengujian Otomatis `v0.3` (`npm run test:kripto`)
+
+Seluruh **14 skenario uji** pada [tests/kripto/asimetris-dan-kunci.test.ts](tests/kripto/asimetris-dan-kunci.test.ts) lulus **100%** (`56ms`): **8 uji Bagian A** (5 positif + 3 negatif, termasuk API `POST /api/v1/sertifikat/verifikasi`) dan **6 uji Bagian B** (3 positif + 3 negatif, termasuk rotasi, zero-leak registry, pencabutan `REVOKED`, dan zeroize buffer). Dokumentasi lengkap peran kunci dan diagram alur data tersedia di [docs/kriptografi-v0.3.md](docs/kriptografi-v0.3.md).

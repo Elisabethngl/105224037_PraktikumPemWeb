@@ -5,7 +5,7 @@ Proyek aplikasi web terintegrasi untuk mata kuliah **Pengembangan Aplikasi Web**
 - **Nama Mahasiswa**: Elisabeth Nainggolan
 - **NIM**: 105224037
 - **Repository**: [105224037_PraktikumPemWeb](https://github.com/Elisabethngl/105224037_PraktikumPemWeb.git)
-- **Versi Rilis / Tag Terbaru**: **`v0.3`** (Milestone 3 Pemweb) & **`sec-0.3`** (Tugas 3 Keamanan Siber)
+- **Versi Rilis / Tag Terbaru**: **`v0.3`** (Milestone 3 Pemweb & Tugas 3 Kriptografi) & **`sec-0.3`** (Tugas 3 Keamanan Siber)
 - **Riwayat Tag**: `v0.1` → `sec-0.1` → `v0.2` → `sec-0.2` → **`v0.3`** → **`sec-0.3`**
 
 ---
@@ -167,7 +167,7 @@ npm run build
 
 - **Kontrak RESTful API (OpenAPI 3.1.0)**: [docs/api/openapi.yaml](docs/api/openapi.yaml)
 - **Keamanan, OWASP Top 10:2025, Uji Keamanan & Risiko Residual**: [docs/keamanan.md](docs/keamanan.md)
-- **Keputusan Kriptografi AEAD/HKDF (`v0.2`)**: [KEPUTUSAN.md](KEPUTUSAN.md) | [DEMONSTRASI.md](DEMONSTRASI.md)
+- **Keputusan & Dokumentasi Kriptografi (`v0.2` & `v0.3`)**: [docs/kriptografi-v0.3.md](docs/kriptografi-v0.3.md) | [KEPUTUSAN.md](KEPUTUSAN.md) | [DEMONSTRASI.md](DEMONSTRASI.md) | [AI_LOG.md](AI_LOG.md) | Uji: `npm run test:kripto` (14/14 lulus)
 - **Dokumen Teknis Praktikum**:
   - [Modul 6 — PostgreSQL & Prisma](docs/praktikum/modul-06.md)
   - [Modul 8 — Route Handlers & OpenAPI](docs/praktikum/modul-08.md)
