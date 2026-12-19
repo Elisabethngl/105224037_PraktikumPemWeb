@@ -1,233 +1,176 @@
-# AgroMarket - Platform Marketplace Sarana Pertanian, Pupuk & Pestisida Terpadu
+# AgroMarket — Platform Marketplace Sarana Pertanian, Pupuk & Pestisida Terpadu
 
 Proyek aplikasi web terintegrasi untuk mata kuliah **Pengembangan Aplikasi Web**, **Kriptografi**, dan **Keamanan Siber**.
 
-* **Nama Mahasiswa**: Elisabeth Nainggolan
-* **NIM**: 105224037
-* **Repository**: [105224037_PraktikumPemWeb](https://github.com/Elisabethngl/105224037_PraktikumPemWeb.git)
-* **Versi Rilis / Tag Kriptografi**: `v0.2` (Tugas 1: `v0.1`)
-* **Versi Rilis / Tag Keamanan Siber**: `sec-0.2` (Tugas 1: `sec-0.1`)
+- **Nama Mahasiswa**: Elisabeth Nainggolan
+- **NIM**: 105224037
+- **Repository**: [105224037_PraktikumPemWeb](https://github.com/Elisabethngl/105224037_PraktikumPemWeb.git)
+- **Versi Rilis / Tag Terbaru**: **`v0.3`** (Milestone 3 Pemweb — Integrasi API, Autentikasi, Otorisasi, dan Keamanan Aplikasi)
+- **Riwayat Tag**: `v0.1` (Milestone 1) → `v0.2` (Milestone 2 & Kriptografi) → `sec-0.2` (Keamanan Siber) → **`v0.3` (Milestone 3)**
 
 ---
 
-## 1. DESKRIPSI PRODUK
-**AgroMarket** adalah ekosistem marketplace sarana produksi pertanian modern yang menghubungkan petani secara langsung dengan distributor resmi pupuk, benih unggul, dan obat racun hama (pestisida/fungisida/herbisida) berizin edar resmi Kementerian Pertanian RI.
+## 1. Deskripsi Produk & Evolusi Versi
 
-### Masalah yang Diselesaikan:
-1. **Peredaran Pupuk & Pestisida Oplosan/Palsu**: Memastikan hanya produk terdaftar Kementan RI yang dapat diperjualbelikan dengan verifikasi nomor registrasi.
-2. **Minimnya Edukasi Takaran Dosis & Bahaya Kimia**: Menyediakan panduan takaran dosis aplikasi semprot dan peringatan APD di setiap halaman produk.
-3. **Ketimpangan Harga**: Menyediakan widget transparansi harga komoditas dan pupuk harian secara real-time.
+**AgroMarket** adalah ekosistem marketplace sarana produksi pertanian modern yang menghubungkan petani dengan distributor resmi pupuk, benih unggul, dan obat racun hama (pestisida/fungisida/herbisida) berizin edar resmi Kementerian Pertanian RI.
 
----
+### Evolusi Fitur
 
-## 2. FITUR UTAMA & ARSITEKTUR 3 HALAMAN (MILESTONE 1 PEMWEB)
-Aplikasi dibangun menggunakan **Next.js (App Router), React, TypeScript, dan Tailwind CSS** dengan arsitektur 3 halaman utama:
-
-1. **Halaman Beranda & Katalog (`/`)**:
-   - Hero banner promosi dan edukasi SOP keselamatan pestisida.
-   - Ticker pantau harga pasar komoditas harian (NPK, Urea, Cabai, Bawang, Gabah).
-   - Pencarian instan dan filter kategori (Pupuk Tani, Obat Racun & Hama, Benih Unggul, Alat Pertanian).
-   - Grid kartu produk modular.
-2. **Halaman Detail Produk & Dosis Keamanan (`/detail`)**:
-   - Informasi teknis produk, nomor izin pendaftaran Kementan RI, dan asal daerah.
-   - Panduan takaran dosis aplikasi semprot dan bahan aktif.
-   - Kotak peringatan bahaya bahan kimia beracun.
-3. **Halaman Formulir Pemesanan & Validasi (`/order`)**:
-   - Pemilihan produk dinamis dan penghitungan subtotal harga otomatis.
-   - **Client-Side Validation (Validasi Sisi Klien)**: Validasi ketat pada nama lengkap, format email valid, nomor WhatsApp aktif Indonesia, kelengkapan alamat minimal 10 karakter, serta batas kuantitas stok.
-   - Kotak persetujuan wajib kepatuhan SOP pestisida pertanian.
-   - Modal konfirmasi hasil verifikasi pesanan.
+| Milestone / Tag | Fokus Utama | Ringkasan Capaian |
+| :---: | :--- | :--- |
+| **`v0.1`** | Fondasi Frontend | 3 halaman utama (`/`, `/detail`, `/order`), 6 komponen reusable, validasi sisi klien, mock data. |
+| **`v0.2`** | Server Logic, DB & Kriptografi | PostgreSQL 18 + Prisma ORM 7, relasi 1:N `Item`–`Ulasan` (`onDelete: Restrict`), Server Actions + Zod, transaksi atomik, AEAD AES-256-GCM + AAD, HKDF (RFC 5869), HMAC-SHA256, Scrypt KDF. |
+| **`sec-0.2`** | Hardening & Kontrol Akses | RBAC awal & matriks uji 12+/12-, hardening VM Ubuntu (Lynis 78/100) & container Docker non-root (Trivy 0 CRITICAL), SBOM CycloneDX. |
+| **`v0.3`** *(Saat ini)* | **RESTful API, Layanan Eksternal, Auth, RBAC & Pengujian Keamanan** | 8 operasi REST API (`/api/v1/*`) dengan error **RFC 9457**, integrasi **Open-Meteo** (`timeout`, Zod, fallback `503`/UI), Cache Components, spesifikasi **OpenAPI 3.1** (`docs/api/openapi.yaml`), **Better Auth 1.7.30** (`scrypt` + sesi DB + cookie `HttpOnly`), RBAC 2 peran (`PENGGUNA`/`ADMIN`), kontrol kepemilikan (`cakupanItem`), HTTP security headers, **41 tes Vitest lulus**, pemetaan **7 kategori OWASP Top 10:2025** (`docs/keamanan.md`). |
 
 ---
 
-## 3. KOMPONEN REUSABLE
-Aplikasi mengembangkan **6 komponen antarmuka yang dapat digunakan ulang**:
-1. `Navbar`: Header navigasi semantik, logo, pencarian, dan keranjang belanja.
-2. `Footer`: Informasi kontak, panduan legalitas, dan SOP racun pertanian.
-3. `ProductCard`: Kartu produk modular dengan badge legalitas, foto, harga, rating, dan tombol aksi.
-4. `Badge`: Label status fleksibel multi-warna (Organik, Terdaftar Kementan, Promo).
-5. `Button`: Komponen tombol terstandar dengan ragam varian (`primary`, `secondary`, `outline`, `danger`).
-6. `InputField`: Input formulir aksesibel (`aria-invalid`, `aria-describedby`) dengan penanda error dinamis.
-
----
-
-## 4. FONDASI DAN KOMPONEN KRIPTOGRAFI (TUGAS 1 KRIPTOGRAFI - TAG v0.1)
-
-### A. Tabel Kebutuhan Kriptografi Produk
-Sesuai analisis ancaman keamanan pada produk AgroMarket, ditetapkan 3 data kritis yang dilindungi:
-
-| No | Data Kritis Produk | Tujuan Keamanan (CIA Triad) | Algoritma Kriptografi Modern | Prioritas |
-| :---: | :--- | :--- | :--- | :---: |
-| 1 | **Data Pribadi Pemesan** (Nama Lengkap, Nomor Telepon, Alamat Pengiriman Lahan) | **Confidentiality & Integrity** | **AES-256-GCM** (CSPRNG IV 12-byte, 128-bit Auth Tag) | **Tinggi (High)** |
-| 2 | **Kredensial Akun** (Password Akun Petani & Kios Distributor) | **Authentication & Integrity** | **Scrypt KDF** (N=16384, r=8, p=1, Salt CSPRNG 16-byte) | **Kritis (Critical)** |
-| 3 | **Izin Edar Pestisida** (Nomor Registrasi Kementan RI) | **Integrity & Authenticity** | **HMAC-SHA256** (Secret key distributor) | **Tinggi (High)** |
-
----
-
-## 5. ENKRIPSI TERAUTENTIKASI (AEAD), INTEGRITAS & HKDF (TUGAS 2 KRIPTOGRAFI - TAG v0.2)
-
-Pada milestone **`v0.2`**, seluruh arsitektur kriptografi diperkuat sesuai standar **NIST SP 800-38D**, **RFC 5869 (HKDF)**, dan prinsip **Gagal Tertutup (*Fail-Closed*)**.
-
-### A. Matriks Keputusan: Kebutuhan $\rightarrow$ Mekanisme $\rightarrow$ Alasan
-Dokumentasi lengkap tertuang pada [KEPUTUSAN.md](KEPUTUSAN.md):
-* **Data Pesanan & PII Petani** $\rightarrow$ **AEAD AES-256-GCM dengan AAD**: Mengikat metadata transaksi (`orderId`, `userId`, `timestamp`) ke dalam tag autentikasi untuk mematikan serangan *Context Transposition* dan *Replay Attack*.
-* **Izin Edar Pupuk/Pestisida** $\rightarrow$ **HMAC-SHA256**: Membuktikan keaslian asal dan mencegah pemalsuan formula racun kimia berbahaya tanpa terkena *Length Extension Attack*.
-* **Manajemen Kunci Terpusat** $\rightarrow$ **HKDF (RFC 5869)**: Menghindari celah *key reuse* dengan menurunkan sub-kunci domain pesanan dan lisensi dari satu Master Key luar.
-* **Penyimpanan Kredensial Tahan Brute-Force** $\rightarrow$ **Scrypt KDF (Slow Hash)**: Memory-hard ($N=16384$) menghentikan serangan kamus berbasis GPU/ASIC.
-
-### B. Parameter Terdokumentasi
-* **Panjang Kunci**: 256-bit (32 byte) CSPRNG.
-* **Nonce / IV**: 96-bit (12 byte) unik per enkripsi.
-* **Additional Authenticated Data (AAD)**: Mengikat metadata konteks transaksi.
-* **Authentication Tag**: 128-bit (16 byte) Galois Field GMAC tag.
-* **Penyimpanan Kunci di Luar Repositori**: Disimpan pada berkas `.env.local` (variabel `AGROMARKET_MASTER_KEY`), dilindungi `.gitignore` sehingga bebas dari kunci rahasia publik di GitHub.
-
-### C. Bukti Pengujian Otomatis (8 Skenario Lengkap: 4 Berhasil + 4 Fail-Closed Ditolak)
-
-Jalankan perintah pengujian:
-```bash
-npm test
-```
-
-![Bukti Pengujian Kriptografi AEAD v0.2](docs/hasil%20screenshot/uji-kriptografi-aead-v0.2.png)
-
-| Skenario | Kategori | Kondisi Pengujian | Hasil | Respons Keamanan |
-| :---: | :---: | :--- | :---: | :--- |
-| **SKENARIO 1** | Berhasil | Enkripsi & Dekripsi AEAD AES-256-GCM + AAD Konteks Transaksi | **PASS** | Ciphertext terdekripsi sempurna (1.37ms) |
-| **SKENARIO 2** | Berhasil | Derivasi Sub-Kunci Hirarkis Menggunakan HKDF (RFC 5869) | **PASS** | Domain separation kunci order & lisensi berhasil |
-| **SKENARIO 3** | Berhasil | Verifikasi Integritas Izin Edar Kementan (HMAC-SHA256) | **PASS** | Nomor izin edar asli tervalidasi sah (0.24ms) |
-| **SKENARIO 4** | Berhasil | Password Hashing Scrypt KDF & Verifikasi Waktu Konstan | **PASS** | Kredensial terotentikasi konstan waktu |
-| **SKENARIO 5** | Ditolak | **Modifikasi Ciphertext (Tampering)** | **PASS** | Ditolak keras (Auth Tag Mismatch - Fail-Closed) |
-| **SKENARIO 6** | Ditolak | **Manipulasi Metadata AAD Konteks Transaksi** | **PASS** | Ditolak keras (Integritas konteks gagal) |
-| **SKENARIO 7** | Ditolak | **Dekripsi dengan Kunci yang Salah (Wrong Key)** | **PASS** | Ditolak tanpa kebocoran plaintext |
-| **SKENARIO 8** | Ditolak | **Pemalsuan / Kerusakan Auth Tag Galois** | **PASS** | Ditolak seketika oleh cipher engine |
-
-*Panduan peragaan ujian lisan ±3 menit tersedia pada [DEMONSTRASI.md](DEMONSTRASI.md).*
-
----
-
-## 6. KONTROL AKSES (RBAC) & SYSTEM HARDENING (TUGAS 2 KEAMANAN SIBER - TAG sec-0.2)
-
-1. **Matriks Akses & Uji Akses**: 12 Uji Positif dan 12 Uji Negatif (seimbang 50%-50%) mendeteksi dan menolak seluruh akses ilegal serta serangan IDOR ([security/access-tests.md](security/access-tests.md)).
-2. **Penyimpanan Hash Lambat**: Scrypt KDF terbukti 3.700× lebih lambat dari SHA-256, disajikan dengan *Zero-Knowledge Masking* tanpa membuka plaintext data pengguna nyata.
-3. **Hardening VM Ubuntu**: `PasswordAuthentication no`, `PermitRootLogin no`, dan Indeks Lynis mencapai skor **78 / 100** ([lynis-after.txt](lynis-after.txt)).
-4. **Hardening Container**: Non-root user (`UID 10001: nextjs`), `cap_drop: ALL`, read-only root, serta **port `app` (3000) dan `db` (5432) tidak dipublikasikan ke host**.
-5. **Pemindaian Kerentanan**: Laporan Trivy mencatat **0 kerentanan CRITICAL** ([image-scan-after.txt](image-scan-after.txt)) dan SBOM standar CycloneDX 1.5 JSON ([sbom.cdx.json](sbom.cdx.json)).
-
----
-
-## 7. INTEGRASI LOGIKA SERVER & DATABASE PRODUK WEB (MILESTONE 2 PEMWEB - TAG v0.2)
-
-### A. Deskripsi Produk & Evolusi Fitur (v0.1 ke v0.2)
-* **Milestone 1 (v0.1)**: Membangun fondasi antarmuka 3 halaman utama (Beranda/Katalog, Detail Produk, Form Order), 6 komponen reusable, formulir dengan validasi klien, serta mock data berbasis array in-memory.
-* **Milestone 2 (v0.2)**: Mengembangkan integrasi logika server penuh dan basis data persisten:
-  1. **Migrasi Data Persisten**: Mengganti mock data dengan basis data relasional **PostgreSQL 18** yang dikelola melalui **Prisma ORM 7**.
-  2. **Next.js App Router Server Actions**: Seluruh operasi manipulasi data (Create, Update, Delete) diimplementasikan secara aman di sisi server menggunakan Server Actions terpusat (`app/katalog/actions.ts` dan `app/katalog/ulasan-actions.ts`).
-  3. **Pemodelan Data Relasional 1:N**: Menambahkan entitas anak `Ulasan` yang berelasi dengan entitas induk `Item` dengan aturan integritas referensial ketat `onDelete: Restrict`.
-  4. **Validasi Sisi Server (Zod)**: Setiap masukan formulir divalidasi ketat di sisi server sebelum menyentuh basis data dengan penanganan galat spesifik per kolom.
-  5. **Unit Transaksi Atomik**: Operasi penghapusan terkoordinasi menggunakan `prisma.$transaction` untuk menjamin konsistensi data (*ACID*).
-
-### B. Tech Stack yang Digunakan
-* **Framework**: Next.js 16.4.0 (App Router, Server Components & Server Actions)
-* **Autentikasi & Sesi**: Better Auth `1.7.30` (email & kata sandi dengan hash `scrypt`, sesi basis data, adaptor Prisma)
-* **User Interface**: React 19, Tailwind CSS v4, Lucide React
-* **Basis Data**: PostgreSQL 18
-* **ORM & Database Driver**: Prisma ORM 7.10.1 (`@prisma/client`, `@prisma/adapter-pg`, driver `pg`)
-* **Validasi Skema**: Zod 4
-* **Bahasa**: TypeScript 5
-
-### C. Pemodelan Data & Skema Database (Prisma 7)
-* **Entitas Induk (`Item`)**:
-  - Kolom: `id` (PK, Int autoincrement), `judul` (String, `@unique`), `kategori` (Enum `Kategori`), `deskripsi` (String), `tersedia` (Boolean), `gambar` (String, nullable), `dibuatPada` (DateTime default now).
-* **Entitas Anak (`Ulasan`)**:
-  - Kolom: `id` (PK, Int autoincrement), `nama` (String), `nilai` (Int, 1-5), `komentar` (String), `dibuatPada` (DateTime default now), `itemId` (FK references `Item(id)`).
-  - **Constraint Unik Komposit**: `@@unique([itemId, nama])` memastikan seorang pengulas hanya dapat memberikan satu ulasan per produk.
-  - **Integritas Referensial**: `onDelete: Restrict` melindungi data historis ulasan efektivitas obat/pupuk pertanian agar tidak terhapus secara diam-diam.
+## 2. Arsitektur Aplikasi (`v0.3`)
 
 ```mermaid
-erDiagram
-    Item ||--o{ Ulasan : "1 : N (onDelete: Restrict)"
-    Item {
-        Int id PK "SERIAL, AutoIncrement"
-        String judul UK "Unique"
-        Kategori kategori "Enum ('Pupuk Tani', 'Obat Racun & Hama', dll)"
-        String deskripsi "Deskripsi produk & takaran dosis"
-        Boolean tersedia "Default: true"
-        DateTime dibuatPada "Default: now()"
-    }
-    Ulasan {
-        Int id PK "SERIAL, AutoIncrement"
-        Int itemId FK "References Item(id) [ON DELETE RESTRICT]"
-        String nama "Nama pengulas (2-60 char)"
-        Int nilai "Skor kepuasan (1 s.d. 5)"
-        String komentar "Ulasan efektivitas aplikasi (5-500 char)"
-        DateTime dibuatPada "Default: now()"
-    }
+flowchart LR
+    Client["Browser / Klien API"] --> Proxy["proxy.ts\n(Pengalihan Optimistik Cookie)"]
+    Proxy --> Pages["App Router Pages\n(/, /katalog, /katalog/[id], /dasbor, /masuk, /daftar, /order)"]
+    Client --> API["Route Handlers\n(/api/v1/* & /api/auth/[...all])"]
+    Pages --> Actions["Server Actions\n(app/katalog/*, app/dasbor/*, app/(auth)/*)"]
+    Pages --> DAL["DAL & Otorisasi\n(lib/dal.ts, lib/otorisasi.ts)"]
+    API --> DAL
+    Actions --> DAL
+    DAL --> Auth["Better Auth 1.7.30\n(scrypt + DB Session)"]
+    API --> Zod["Validasi Zod & RFC 9457\n(lib/skema.ts, lib/api/problem.ts)"]
+    Actions --> Zod
+    DAL --> Prisma["Prisma ORM 7 + PostgreSQL 18\n(Item, Ulasan, User, Session, Account)"]
+    API --> Prisma
+    Pages --> Cuaca["Integrasi Eksternal\n(lib/eksternal/cuaca.ts → Open-Meteo)"]
+    API --> Cuaca
 ```
 
-### D. Rute Aplikasi & Operasi CRUD
-1. **Read (Daftar & Pencarian)**: `/katalog` — Menampilkan daftar komoditas sarana pertanian dengan filter kategori dan pencarian nama.
-2. **Read (Detail & Relasi Ulasan)**: `/katalog/[id]` — Menampilkan detail komoditas pertanian beserta daftar ulasan mitra tani. Parameter ID divalidasi integer positif (mencegah error, menampilkan 404 jika tidak valid).
-3. **Create (Tambah Item)**: `/katalog/tambah` — Form pembuatan item baru dengan validasi server Zod dan deteksi nama ganda (P2002).
-4. **Update (Ubah Item)**: `/katalog/[id]/ubah` — Form pengubahan data komoditas yang terisi otomatis (*pre-filled*) dengan data terkini dari database.
-5. **Delete (Hapus Item Berelasi)**: Tombol hapus dengan konfirmasi, dieksekusi secara aman melalui unit transaksi `prisma.$transaction` (menghapus ulasan anak terlebih dahulu sebelum menghapus item induk).
-6. **CRUD Ulasan**: Formulir penambahan ulasan pada halaman detail produk dengan validasi skor rating (1 s.d. 5) dan pencegahan ulasan ganda (`@@unique([itemId, nama])`).
+### Tech Stack Utama
 
-### E. Petunjuk Menjalankan Aplikasi
-1. **Clone Repositori**:
-   ```bash
-   git clone https://github.com/Elisabethngl/105224037_PraktikumPemWeb.git
-   cd 105224037_PraktikumPemWeb
-   git checkout v0.2
-   ```
-2. **Instalasi Dependensi**:
-   ```bash
-   npm install
-   ```
-3. **Konfigurasi Environment**:
-   Salin berkas `.env.example` menjadi `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-   Sesuaikan nilai `DATABASE_URL`:
-   ```env
-   DATABASE_URL="postgresql://postgres:password@localhost:5432/agromarket?schema=public"
-   ```
-4. **Migrasi Database & Generate Prisma Client**:
-   ```bash
-   npx prisma generate
-   npx prisma migrate dev
-   ```
-5. **Seeding Data Awal Sintetis (Idempoten)**:
-   ```bash
-   npx prisma db seed
-   ```
-6. **Menjalankan Server Aplikasi**:
-   ```bash
-   npm run dev
-   ```
-   Aplikasi dapat diakses melalui peramban di `http://localhost:3000`.
+- **Framework**: Next.js `16.4.0` (App Router, Cache Components, Turbopack, Server Actions)
+- **UI**: React `19.3.0`, Tailwind CSS v4, Lucide React
+- **Basis Data & ORM**: PostgreSQL 18, Prisma ORM `7.10.1` (`@prisma/adapter-pg`, driver `pg`)
+- **Autentikasi & Sesi**: Better Auth `1.7.30` (email/kata sandi dengan `scrypt`, sesi tersimpan di database)
+- **Validasi**: Zod `4.6.7`
+- **Pengujian Otomatis**: Vitest `5.1.2` + Node Test Runner (`test/crypto.test.mjs`, `test/access-control.test.mjs`)
 
-7. **Menjalankan Pengujian Otomatis 10 Skenario**:
-   ```bash
-   npm run test:pemweb
-   ```
+---
 
-### F. Hasil Pengujian 10 Skenario (10/10 LULUS - 100%)
-* **8 Skenario CRUD + 2 Skenario Relasi Data**:
-  - TC-01: Tambah item sah $\rightarrow$ **LULUS** (Tersimpan di PostgreSQL, tampil di katalog)
-  - TC-02: Tambah item judul ganda $\rightarrow$ **LULUS** (Ditolak Prisma P2002: *"Judul item sudah terdaftar"*)
-  - TC-03: Tambah item judul kosong $\rightarrow$ **LULUS** (Ditolak Zod: *"Judul minimal 3 karakter"*, 0 kueri SQL)
-  - TC-04: Ubah deskripsi item $\rightarrow$ **LULUS** (Tersimpan, detail produk terbarui)
-  - TC-05: Ubah item yang sudah dihapus $\rightarrow$ **LULUS** (Ditolak Prisma P2025: *"Item tidak ditemukan atau sudah dihapus"*)
-  - TC-06: Akses parameter `/katalog/abc` $\rightarrow$ **LULUS** (Ditolak regex/isInteger, tampil halaman 404)
-  - TC-07: Hapus item beserta ulasannya $\rightarrow$ **LULUS** (Transaksi atomik sukses membersihkan data berelasi)
-  - TC-08: Hapus item gagal di langkah kedua $\rightarrow$ **LULUS** (Rollback aktif: ulasan anak batal dihapus dan tetap utuh)
-  - TC-09: Tambah ulasan nilai 6 $\rightarrow$ **LULUS** (Ditolak Zod: *"Nilai maksimal 5"*)
-  - TC-10: Ulasan kedua nama sama $\rightarrow$ **LULUS** (Ditolak constraint unik komposit P2002: *"Nama ini sudah mengulas item ini"*)
-* **3 Bukti Validasi Server**:
-  1. Penolakan Judul Kosong (Zod `safeParse`: *"Judul minimal 3 karakter"*).
-  2. Penolakan Judul Duplikat (Prisma P2002: *"Judul item sudah terdaftar"*).
-  3. Penolakan Nilai Rating > 5 (Zod: *"Nilai maksimal 5"*) & Duplikat Pengulas (Prisma P2002 komposit: *"Nama ini sudah mengulas item ini"*).
-* Bukti Transaksi Atomik & Rollback saat terjadi kegagalan sistem.
-* Dokumentasi teknis lengkap dan analisis mendalam dapat dilihat pada [docs/praktikum/modul-06.md](docs/praktikum/modul-06.md).
+## 3. RESTful API & Integrasi Layanan Eksternal (Bagian A)
+
+Spesifikasi lengkap **OpenAPI 3.1.0** tersedia pada **[docs/api/openapi.yaml](docs/api/openapi.yaml)**. Seluruh respons kesalahan memakai standar **Problem Details (RFC 9457)** dengan `Content-Type: application/problem+json`.
+
+### Daftar Endpoint (`/api/v1`)
+
+| Metode | Endpoint | Akses | Deskripsi | Status Kode |
+| :---: | :--- | :---: | :--- | :--- |
+| `GET` | `/api/v1/item` | Publik | Daftar item berpaginasi & filter kategori (tanpa field internal `pemilikId`) | `200`, `400` |
+| `POST` | `/api/v1/item` | `PENGGUNA` / `ADMIN` | Membuat item baru (`pemilikId` selalu dari sesi server) | `201`, `400`, `401`, `403`, `409`, `422` |
+| `GET` | `/api/v1/item/{id}` | Publik | Detail satu item (DTO publik tanpa `pemilikId`) | `200`, `400`, `404` |
+| `PATCH` | `/api/v1/item/{id}` | Pemilik / `ADMIN` | Mengubah sebagian field item (`404` jika milik pengguna lain) | `200`, `400`, `401`, `404`, `409`, `422` |
+| `DELETE` | `/api/v1/item/{id}` | Pemilik / `ADMIN` | Menghapus item (`404` untuk IDOR; `409` jika item milik sendiri masih berulasan) | `204`, `400`, `401`, `404`, `409` |
+| `GET` | `/api/v1/item/{id}/ulasan` | Publik | Daftar ulasan petani untuk satu item | `200`, `400`, `404` |
+| `GET` | `/api/v1/cuaca` | Publik | Suhu udara terkini dari **Open-Meteo** (`Cache-Control: no-store`) | `200`, `503` |
+| `GET` | `/api/v1/pengguna` | Khusus `ADMIN` | Daftar pengguna DTO minimal (`id`, `name`, `email`, `role`) | `200`, `401`, `403` |
+
+### Integrasi Layanan Eksternal — Open-Meteo
+
+- **Alur Produk**: Ditampilkan pada halaman `/katalog` melalui komponen `<KartuCuaca />` di dalam `<Suspense>` agar petani dapat memantau suhu lapangan terkini sebelum aplikasi semprot pupuk/pestisida, sekaligus tersedia melalui `GET /api/v1/cuaca`.
+- **Ketahanan & Keamanan (`lib/eksternal/cuaca.ts`)**:
+  - Terisolasi di server (`import "server-only"`), URL dibaca dari `process.env.CUACA_API_URL`.
+  - Batas waktu `AbortSignal.timeout(3000)` (3 detik).
+  - Validasi ketat respons JSON dengan Zod (`skemaOpenMeteo`).
+  - **Indikator Loading & Fallback**: `app/katalog/loading.tsx`, `<Suspense fallback="Memuat suhu kampus…">`, `app/katalog/error.tsx` (hanya menampilkan `digest`), pesan ramah `role="status"` jika layanan cuaca gagal, dan `503 Service Unavailable` RFC 9457 pada API.
+- **Bukti Pengujian Kondisi 200 & 503**: Tercatat lengkap pada [docs/praktikum/modul-09.md](docs/praktikum/modul-09.md) (`200 OK` dengan `{"suhuC":26.7,"waktu":"2026-12-10T19:15"}`, dan `503 Service Unavailable` `application/problem+json` saat endpoint `.invalid` tidak dapat dihubungi).
+
+---
+
+## 4. Autentikasi, Otorisasi & Keamanan Aplikasi (Bagian B)
+
+Dokumentasi keamanan lengkap, matriks akses rinci, **pemetaan 7 kategori OWASP Top 10:2025**, laporan pengujian keamanan, keterbatasan, dan risiko residual tersedia pada **[docs/keamanan.md](docs/keamanan.md)**.
+
+- **Autentikasi**: Better Auth `1.7.30` (`/masuk`, `/daftar`, `/api/auth/[...all]`), hashing `scrypt`, sesi di database PostgreSQL (`Max-Age=604800`), cookie `HttpOnly; SameSite=Lax; Path=/` (`Secure` di produksi).
+- **Otorisasi RBAC (`lib/otorisasi.ts`)**: 2 peran (`PENGGUNA` dan `ADMIN`) dengan prinsip *deny by default*. Kolom `role` terkunci `input: false` pada Better Auth; promosi `ADMIN` hanya lewat skrip server `prisma/jadikan-admin.ts`.
+- **Kontrol Kepemilikan (`cakupanItem`)**: `PENGGUNA` hanya dapat mengubah/menghapus item miliknya (`pemilikId === p.id`). Akses terhadap ID milik pengguna lain mengembalikan `404 Not Found` (bukan `403`) agar tidak membocorkan keberadaan objek.
+- **DTO Publik & HTTP Security Headers**: `serialisasiItem` menyembunyikan `pemilikId` dari endpoint publik; `next.config.ts` menambahkan header `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, dan `X-DNS-Prefetch-Control`.
+
+---
+
+## 5. Konfigurasi Environment Variables
+
+Salin `.env.example` menjadi `.env` (jangan pernah commit berkas `.env` berisi nilai rahasia):
+
+```env
+DATABASE_URL=
+CUACA_API_URL=
+CUACA_API_KEY=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=
+AGROMARKET_MASTER_KEY=
+DEMO_EMAIL=
+DEMO_HASH_SALT=
+DEMO_PASSWORD_HASH=
+```
+
+Untuk pengujian otomatis Vitest, buat `.env.test` yang mengarah ke basis data terisolasi `produk_test` dan URL layanan eksternal non-aktif (mis. `https://api.open-meteo.invalid/v1/forecast`).
+
+---
+
+## 6. Petunjuk Menjalankan Aplikasi & Pengujian
+
+```bash
+# 1. Instalasi dependensi
+npm install
+
+# 2. Konfigurasi database & migrasi
+npx prisma generate
+npx prisma migrate deploy
+npx prisma db seed
+
+# 3. Menjalankan server pengembangan
+npm run dev
+# Akses http://localhost:3000
+
+# 4. Menyiapkan akun ADMIN (opsional, dari sisi server)
+npx tsx prisma/jadikan-admin.ts admin@contoh.test
+
+# 5. Migrasi database pengujian (produk_test)
+npm run db:test
+
+# 6. Pengujian otomatis API, layanan eksternal & keamanan (Vitest)
+npm run test:run
+
+# 7. Pengujian kriptografi AEAD/HKDF/HMAC & kontrol akses legacy
+npm run test:legacy
+
+# 8. Validasi tipe, lint, dan build produksi
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+---
+
+## 7. Ringkasan Hasil Pengujian Terbaru (`v0.3`)
+
+| Rangkaian Uji | Hasil | Rincian |
+| :--- | :---: | :--- |
+| **Vitest (`npm run test:run`)** | **41 / 41 LULUS** | `tests/api/item.test.ts` (7), `tests/api/item-id.test.ts` (9), `tests/api/item-ulasan.test.ts` (4), `tests/api/akses-item.test.ts` (12), `tests/api/cuaca.test.ts` (2), `tests/aksi/hapus-item.test.ts` (3), `tests/eksternal/cuaca.test.ts` (4) |
+| **Kriptografi AEAD (`test/crypto.test.mjs`)** | **8 / 8 LULUS** | AES-256-GCM + AAD, HKDF RFC 5869, HMAC-SHA256, Scrypt KDF + 4 uji *fail-closed* |
+| **RBAC & Slow Hash (`test/access-control.test.mjs`)** | **27 / 27 LULUS** | 12 uji positif, 12 uji negatif/IDOR, 3 uji Scrypt KDF & batas input |
+| **TypeScript (`npx tsc --noEmit`)** | **0 Galat** | Pemeriksaan tipe statis bersih |
+| **Build Produksi (`npm run build`)** | **BERHASIL** | Next.js 16.4.0 Turbopack + Cache Components |
+
+---
+
+## 8. Peta Dokumentasi Repositori
+
+- **Kontrak RESTful API (OpenAPI 3.1.0)**: [docs/api/openapi.yaml](docs/api/openapi.yaml)
+- **Keamanan, OWASP Top 10:2025, Uji Keamanan & Risiko Residual**: [docs/keamanan.md](docs/keamanan.md)
+- **Keputusan Kriptografi AEAD/HKDF (`v0.2`)**: [KEPUTUSAN.md](KEPUTUSAN.md) | [DEMONSTRASI.md](DEMONSTRASI.md)
+- **Dokumen Teknis Praktikum**:
+  - [Modul 6 — PostgreSQL & Prisma](docs/praktikum/modul-06.md)
+  - [Modul 8 — Route Handlers & OpenAPI](docs/praktikum/modul-08.md)
+  - [Modul 9 — Layanan Eksternal, Cache & Vitest](docs/praktikum/modul-09.md)
+  - [Modul 10 — Better Auth, RBAC & Uji Akses](docs/praktikum/modul-10.md)
+- **Artefak Keamanan Siber (`sec-0.2`)**: [threat-model.md](threat-model.md), [risk-register.md](risk-register.md), [security/access-tests.md](security/access-tests.md), [lynis-after.txt](lynis-after.txt), [image-scan-after.txt](image-scan-after.txt), [sbom.cdx.json](sbom.cdx.json)

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { ambilSesi } from "@/lib/dal";
 import { boleh } from "@/lib/otorisasi";
@@ -25,6 +25,7 @@ export async function hapusItem(
   const terhapus = await hapusItemMilik(p, id.data); // 3. kepemilikan di kueri
   if (!terhapus) return { pesan: "Item tidak ditemukan." };
 
+  revalidateTag("item", "max");
   revalidatePath("/dasbor");
   return { pesan: "Item dihapus." };
 }
@@ -53,6 +54,7 @@ export async function buatItem(
     throw e;
   }
 
+  revalidateTag("item", "max");
   revalidatePath("/dasbor");
   return { pesan: "Item tersimpan." };
 }

@@ -54,6 +54,7 @@ describe("Route Handler /api/v1/item", () => {
     expect(body.data).toHaveLength(1);
     expect(body.data[0].judul).toBe("Pupuk Uji Sintetis NPK 16-16-16");
     expect(body.data[0].kategori).toBe("Pupuk Tani");
+    expect(body.data[0]).not.toHaveProperty("pemilikId");
     expect(body.meta).toEqual({ halaman: 1, batas: 10, total: 1 });
   });
 
@@ -82,6 +83,23 @@ describe("Route Handler /api/v1/item", () => {
     expect(res.headers.get("location")).toBe(`/api/v1/item/${body.id}`);
     expect(body.kategori).toBe("Benih Unggul");
     expect(revalidateTag).toHaveBeenCalledWith("item", "max");
+  });
+
+  it("POST gagal (judul duplikat) mengembalikan 409 Problem Details tanpa revalidateTag", async () => {
+    const req = new Request("http://localhost:3000/api/v1/item", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        judul: "Pupuk Uji Sintetis NPK 16-16-16",
+        kategori: "Pupuk Tani",
+        deskripsi: "Mencoba menambahkan judul duplikat untuk uji 409 Conflict.",
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(409);
+    expect(res.headers.get("content-type")).toContain("application/problem+json");
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 
   it.each([

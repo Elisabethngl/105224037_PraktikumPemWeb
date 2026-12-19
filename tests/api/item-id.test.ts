@@ -49,6 +49,7 @@ describe("Route Handler /api/v1/item/[id]", () => {
     const body = await res.json();
     expect(body.id).toBe(idSintetis);
     expect(body.kategori).toBe("Obat Racun & Hama");
+    expect(body).not.toHaveProperty("pemilikId");
   });
 
   it("GET mengembalikan 404 untuk id yang tidak ditemukan", async () => {
@@ -94,6 +95,29 @@ describe("Route Handler /api/v1/item/[id]", () => {
       buatCtx(idSintetis),
     );
     expect(res.status).toBe(422);
+    expect(res.headers.get("content-type")).toContain("application/problem+json");
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("PATCH gagal (judul duplikat) mengembalikan 409 Problem Details", async () => {
+    await prisma.item.create({
+      data: {
+        judul: "Fungisida Lain Sintetis",
+        kategori: Kategori.Obat_Racun_Hama,
+        deskripsi: "Item pembanding untuk menguji konflik judul unik pada PATCH.",
+        tersedia: true,
+      },
+    });
+
+    const res = await PATCH(
+      new Request(`http://localhost:3000/api/v1/item/${idSintetis}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ judul: "Fungisida Lain Sintetis" }),
+      }),
+      buatCtx(idSintetis),
+    );
+    expect(res.status).toBe(409);
     expect(res.headers.get("content-type")).toContain("application/problem+json");
     expect(revalidateTag).not.toHaveBeenCalled();
   });

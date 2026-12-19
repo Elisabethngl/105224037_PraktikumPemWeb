@@ -26,11 +26,16 @@ export function keKategoriPrisma(kategori: KategoriApi): Kategori {
   return KE_PRISMA[kategori];
 }
 
-/** Mengubah enum Kategori Prisma menjadi label kategori kontrak API. */
+/** Mengubah enum Kategori Prisma menjadi DTO kontrak API (tanpa field internal seperti pemilikId). */
 export function serialisasiItem(item: ItemPrisma) {
   return {
-    ...item,
+    id: item.id,
+    judul: item.judul,
     kategori: DARI_PRISMA[item.kategori],
+    deskripsi: item.deskripsi,
+    tersedia: item.tersedia,
+    gambar: item.gambar,
+    dibuatPada: item.dibuatPada,
   };
 }
 

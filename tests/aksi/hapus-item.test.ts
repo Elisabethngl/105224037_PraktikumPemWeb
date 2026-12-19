@@ -6,7 +6,10 @@ import type { Pengguna } from "@/lib/otorisasi";
 import { A, B, buatDataUji } from "../data-uji";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
 vi.mock("@/lib/dal", () => ({ ambilSesi: vi.fn() }));
 
 const sebagai = (p: Pengguna | null) =>

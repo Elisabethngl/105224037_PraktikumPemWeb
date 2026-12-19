@@ -1,14 +1,14 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { keKategoriPrisma } from "@/lib/api/item-mapper";
 import { ambilSesi } from "@/lib/dal";
 import { boleh, cakupanItem } from "@/lib/otorisasi";
-import { skemaItem } from "@/lib/skema";
+import { skemaId, skemaItem } from "@/lib/skema";
 import type { StatusForm } from "@/lib/status-form";
 
 function bacaForm(formData: FormData) {
@@ -67,6 +67,7 @@ export async function tambahItem(
     return { pesan: "Item gagal disimpan. Coba lagi.", nilai };
   }
 
+  revalidateTag("item", "max");
   revalidatePath("/katalog");
   revalidatePath("/dasbor");
   redirect(`/katalog/${id}`);
@@ -81,6 +82,9 @@ export async function ubahItem(
 ): Promise<StatusForm> {
   const p = await ambilSesi();
   if (!p) return { pesan: "Silakan masuk terlebih dahulu." };
+
+  const idSah = skemaId.safeParse(id);
+  if (!idSah.success) return { pesan: "ID item tidak valid." };
 
   const { hasil, mentah } = bacaForm(formData);
   const nilai = {
@@ -99,7 +103,7 @@ export async function ubahItem(
 
   try {
     const diperbarui = await prisma.item.updateMany({
-      where: { id, ...cakupanItem(p) },
+      where: { id: idSah.data, ...cakupanItem(p) },
       data: {
         judul: hasil.data.judul,
         kategori: keKategoriPrisma(hasil.data.kategori),
@@ -122,8 +126,9 @@ export async function ubahItem(
     return { pesan: "Perubahan gagal disimpan.", nilai };
   }
 
+  revalidateTag("item", "max");
   revalidatePath("/katalog");
-  revalidatePath(`/katalog/${id}`);
+  revalidatePath(`/katalog/${idSah.data}`);
   return { pesan: "Perubahan disimpan." };
 }
 
@@ -131,8 +136,12 @@ export async function hapusItem(id: number) {
   const p = await ambilSesi();
   if (!p) redirect("/masuk");
 
+  const idSah = skemaId.safeParse(id);
+  if (!idSah.success) redirect("/katalog");
+
+  const cakupan = cakupanItem(p);
   const target = await prisma.item.findFirst({
-    where: { id, ...cakupanItem(p) },
+    where: { id: idSah.data, ...cakupan },
     select: { id: true },
   });
   if (!target) {
@@ -140,10 +149,13 @@ export async function hapusItem(id: number) {
   }
 
   await prisma.$transaction([
-    prisma.ulasan.deleteMany({ where: { itemId: id } }),
-    prisma.item.deleteMany({ where: { id, ...cakupanItem(p) } }),
+    prisma.ulasan.deleteMany({
+      where: { item: { id: idSah.data, ...cakupan } },
+    }),
+    prisma.item.deleteMany({ where: { id: idSah.data, ...cakupan } }),
   ]);
 
+  revalidateTag("item", "max");
   revalidatePath("/katalog");
   revalidatePath("/dasbor");
   redirect("/katalog");
