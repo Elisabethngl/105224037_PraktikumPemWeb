@@ -1,0 +1,14 @@
+﻿HTTP/1.1 404 Not Found
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+X-DNS-Prefetch-Control: off
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+content-type: application/problem+json
+Date: Tue, 22 Dec 2026 06:22:22 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"type":"about:blank","title":"Not Found","status":404,"detail":"Item 18 tidak ditemukan."}

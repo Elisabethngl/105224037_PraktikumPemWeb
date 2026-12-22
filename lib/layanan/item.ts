@@ -51,3 +51,19 @@ export function buatItemMilik(p: Pengguna, data: MasukanItem) {
     },
   });
 }
+
+/**
+ * Pencarian katalog publik aman menggunakan query builder terparameterisasi Prisma.
+ * Hanya mengembalikan item dengan tersedia = true (maksimal 50 hasil).
+ */
+export async function cariItemPublik(q: string) {
+  const baris = await prisma.item.findMany({
+    where: {
+      tersedia: true,
+      judul: { contains: q, mode: "insensitive" },
+    },
+    orderBy: { id: "asc" },
+    take: 50,
+  });
+  return baris.map(serialisasiItem);
+}

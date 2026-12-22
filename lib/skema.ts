@@ -35,19 +35,24 @@ export const skemaItemBaru = skemaItemDasar.extend({
   tersedia: z.boolean().default(true),
 });
 
-// PATCH /api/v1/item/{id} (semua field opsional, minimal satu dikirim)
-export const skemaItemUbah = skemaItemDasar
-  .extend({ tersedia: z.boolean() })
-  .partial()
+// PATCH /api/v1/item/{id} (strictObject: tolak field asing, minimal satu field dikirim)
+export const skemaItemUbah = z
+  .strictObject({
+    judul: skemaItemDasar.shape.judul.optional(),
+    kategori: skemaItemDasar.shape.kategori.optional(),
+    deskripsi: skemaItemDasar.shape.deskripsi.optional(),
+    tersedia: z.boolean().optional(),
+  })
   .refine((o) => Object.keys(o).length > 0, {
     error: "Kirim minimal satu field yang diubah.",
   });
 
-// GET /api/v1/item (parameter kueri paginasi & filter kategori)
+// GET /api/v1/item (parameter kueri paginasi, filter kategori & pencarian q)
 export const skemaKueriItem = z.object({
   halaman: z.coerce.number().int().min(1).default(1),
   batas: z.coerce.number().int().min(1).max(50).default(10),
   kategori: z.enum(KATEGORI, { error: "Kategori tidak dikenal" }).optional(),
+  q: z.string().trim().max(50).optional(),
 });
 
 // Parameter path {id}

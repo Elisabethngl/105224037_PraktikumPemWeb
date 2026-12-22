@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { ambilSesi } from "@/lib/dal";
 import { boleh } from "@/lib/otorisasi";
+import { cariItemPublik } from "@/lib/layanan/item";
 import { bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import {
   judulDuplikat,
@@ -24,7 +25,16 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const { halaman, batas, kategori } = kueri.data;
+  const { halaman, batas, kategori, q } = kueri.data;
+
+  if (q !== undefined && q.length > 0) {
+    const baris = await cariItemPublik(q);
+    return Response.json({
+      data: baris,
+      meta: { halaman: 1, batas: 50, total: baris.length },
+    });
+  }
+
   const where = kategori ? { kategori: keKategoriPrisma(kategori) } : {};
 
   const [baris, total] = await prisma.$transaction([

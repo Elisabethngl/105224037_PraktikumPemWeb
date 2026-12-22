@@ -53,3 +53,27 @@ export function logSecurityEvent(entry: SecurityEvent): void {
 
   console.info(JSON.stringify(payload));
 }
+
+export function catatKejadian(
+  event: string,
+  details: {
+    userId?: string;
+    itemId?: number;
+    rute?: string;
+    [key: string]: string | number | boolean | null | undefined;
+  },
+): void {
+  const cleanDetails: Record<string, string | number | boolean | null> = {};
+  for (const [k, v] of Object.entries(details)) {
+    if (v !== undefined) cleanDetails[k] = v;
+  }
+  logSecurityEvent({
+    event,
+    severity: event === "akses_ditolak" ? "MEDIUM" : "INFO",
+    actor: details.userId ?? "anonymous",
+    target: details.itemId !== undefined ? `item:${details.itemId}` : undefined,
+    path: details.rute,
+    status: event === "akses_ditolak" ? 404 : undefined,
+    details: cleanDetails,
+  });
+}

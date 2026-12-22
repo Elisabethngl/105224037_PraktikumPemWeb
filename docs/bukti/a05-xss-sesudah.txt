@@ -1,0 +1,2 @@
+=== BUKTI SESUDAH A05 STORED XSS (React text escaping) ===
+case tracking-wider text-gray-500 mb-1">Deskripsi &amp; SOP Aplikasi Produk</h2><p>&lt;img src=&quot;x&quot; onerror=&quot;alert(&#x27;XSS-Modul11&#x27;)&quot;&gt;</p></div><div class="mt-8 border-t pt-6"><h2 class="text-xl font-bold text-g

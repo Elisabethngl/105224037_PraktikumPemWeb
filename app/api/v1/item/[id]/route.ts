@@ -3,13 +3,14 @@ import { prisma } from "@/lib/prisma";
 import { ambilSesi } from "@/lib/dal";
 import { cakupanItem } from "@/lib/otorisasi";
 import { hapusItemMilik } from "@/lib/layanan/item";
+import { catatKejadian } from "@/lib/security/logger";
 import { bacaId, bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import {
   judulDuplikat,
   keKategoriPrisma,
   serialisasiItem,
 } from "@/lib/api/item-mapper";
-import { skemaItemUbah } from "@/lib/skema";
+import { skemaId, skemaItemUbah } from "@/lib/skema";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -28,7 +29,7 @@ export async function GET(_request: Request, { params }: Ctx) {
   return item ? Response.json(serialisasiItem(item)) : tidakAda(id);
 }
 
-// PATCH /api/v1/item/{id}: wajib sesi + cakupan kepemilikan
+// PATCH /api/v1/item/{id}: wajib sesi + validasi ketat + cakupan peran & kepemilikan
 export async function PATCH(request: Request, { params }: Ctx) {
   const p = await ambilSesi();
   if (!p) {
@@ -37,8 +38,12 @@ export async function PATCH(request: Request, { params }: Ctx) {
     });
   }
 
-  const id = await bacaId(params);
-  if (id === null) return idTidakSah();
+  const id = skemaId.safeParse((await params).id);
+  if (!id.success) {
+    return problem(422, "Unprocessable Content", {
+      detail: "id harus bilangan bulat positif.",
+    });
+  }
 
   const body = await bacaJson(request);
   if (!body.ok) return body.res;
@@ -46,21 +51,29 @@ export async function PATCH(request: Request, { params }: Ctx) {
   const hasil = skemaItemUbah.safeParse(body.data);
   if (!hasil.success) return galatValidasi(hasil.error);
 
-  const target = await prisma.item.findFirst({
-    where: { id, ...cakupanItem(p) },
-    select: { id: true },
-  });
-  if (!target) return tidakAda(id);
-
+  const cakupan = p.peran === "ADMIN" ? {} : { pemilikId: p.id };
   const { kategori, ...sisa } = hasil.data;
   const data = kategori
     ? { ...sisa, kategori: keKategoriPrisma(kategori) }
     : sisa;
 
   try {
-    const item = await prisma.item.update({ where: { id }, data });
+    const diperbarui = await prisma.item.updateMany({
+      where: { id: id.data, ...cakupan },
+      data,
+    });
+    if (diperbarui.count === 0) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        itemId: id.data,
+        rute: "PATCH /api/v1/item/[id]",
+      });
+      return tidakAda(id.data);
+    }
+
+    const item = await prisma.item.findUnique({ where: { id: id.data } });
     revalidateTag("item", "max");
-    return Response.json(serialisasiItem(item));
+    return Response.json(item ? serialisasiItem(item) : { id: id.data, ...data });
   } catch (e) {
     if (judulDuplikat(e)) {
       return problem(409, "Conflict", {

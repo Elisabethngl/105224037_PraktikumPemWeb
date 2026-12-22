@@ -55,3 +55,6 @@ belajar-branch/
 .claude/
 .cursor/
 .devin/
+
+# Lab session cookies (Modul 11)
+.lab/

@@ -1,0 +1,2 @@
+=== BUKTI SEBELUM A05 STORED XSS (dangerouslySetInnerHTML) ===
+case tracking-wider text-gray-500 mb-1">Deskripsi &amp; SOP Aplikasi Produk</h2><p><img src="x" onerror="alert('XSS-Modul11')"></p></div><div class="mt-8 border-t pt-6"><h2 class="text-xl font-bold te
