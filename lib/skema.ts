@@ -7,7 +7,7 @@ export const KATEGORI = [
   "Alat Pertanian",
 ] as const;
 
-export const skemaItemDasar = z.object({
+export const skemaItemDasar = z.strictObject({
   judul: z
     .string()
     .trim()
@@ -23,15 +23,17 @@ export const skemaItemDasar = z.object({
     .max(300, "Deskripsi maksimal 300 karakter"),
 });
 
-// Formulir Modul 5/6 (FormData string)
-export const skemaItem = skemaItemDasar.extend({
+// Formulir Modul 5/6 (FormData string) — strictObject menolak field asing seperti pemilikId
+export const skemaItem = z.strictObject({
+  ...skemaItemDasar.shape,
   tersedia: z.stringbool().default(false),
 });
 
 export type MasukanItem = z.infer<typeof skemaItem>;
 
-// POST /api/v1/item (JSON bertipe; tersedia opsional default true)
-export const skemaItemBaru = skemaItemDasar.extend({
+// POST /api/v1/item (JSON bertipe; tersedia opsional default true) — strictObject
+export const skemaItemBaru = z.strictObject({
+  ...skemaItemDasar.shape,
   tersedia: z.boolean().default(true),
 });
 

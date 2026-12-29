@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { ambilSesi } from "@/lib/dal";
 import { boleh } from "@/lib/otorisasi";
@@ -25,7 +25,8 @@ export async function hapusItem(
   const terhapus = await hapusItemMilik(p, id.data); // 3. kepemilikan di kueri
   if (!terhapus) return { pesan: "Item tidak ditemukan." };
 
-  revalidateTag("item", "max");
+  updateTag("item");
+  revalidatePath("/katalog");
   revalidatePath("/dasbor");
   return { pesan: "Item dihapus." };
 }
@@ -38,11 +39,13 @@ export async function buatItem(
   if (!p) return { pesan: "Silakan masuk terlebih dahulu." };
   if (!boleh(p, "item:buat")) return { pesan: "Akses ditolak." };
 
-  const mentah = Object.fromEntries(fd);
+  const tersediaRaw = fd.get("tersedia");
   const h = skemaItem.safeParse({
-    ...mentah,
-    tersedia: fd.get("tersedia") === "on" || mentah.tersedia === "true",
-  }); // tanpa pemilikId
+    judul: String(fd.get("judul") ?? ""),
+    kategori: String(fd.get("kategori") ?? ""),
+    deskripsi: String(fd.get("deskripsi") ?? ""),
+    tersedia: tersediaRaw === "on" || tersediaRaw === "true" ? "true" : "false",
+  }); // pemilikId tidak pernah dibaca dari formulir
   if (!h.success) return { pesan: "Periksa kembali isian formulir." };
 
   try {
@@ -54,7 +57,8 @@ export async function buatItem(
     throw e;
   }
 
-  revalidateTag("item", "max");
+  updateTag("item");
+  revalidatePath("/katalog");
   revalidatePath("/dasbor");
   return { pesan: "Item tersimpan." };
 }

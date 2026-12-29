@@ -135,3 +135,18 @@ Beberapa keterbatasan keamanan yang diketahui pada rilis `v0.3` dicatat sebagai 
 4. **Integrasi End-to-End Kriptografi pada Alur Pesanan (`/order`)**: Modul AEAD AES-256-GCM/HKDF/HMAC (`lib/agroCrypto.ts`) telah teruji secara terisolasi (`8/8`), tetapi alur penyimpanan pesanan ke tabel PostgreSQL belum sepenuhnya mengintegrasikan enkripsi kolom PII at-rest.
 5. **Audit Logging Persisten & Alerting (A09:2025)**: Peristiwa keamanan (login gagal berulang, penolakan `401`/`403`, perubahan peran admin) saat ini baru dicatat ke `console.error` dan belum dikirim ke tabel audit *append-only* atau layanan monitoring terpusat.
 6. **Item Lama dengan `pemilikId = null`**: Item hasil seed awal Modul 6 bersifat tidak bertuan (`pemilikId = null`) sehingga hanya bisa dikelola oleh `ADMIN` hingga dilakukan migrasi kepemilikan data resmi.
+
+---
+
+## 7. Tindak Lanjut Audit Dependensi (Modul 12)
+
+Hasil `npm audit --omit=dev --audit-level=high` tersimpan pada [docs/bukti/audit-modul-12.txt](bukti/audit-modul-12.txt) dengan kode keluar **`1`** (`7 vulnerabilities`: `1 moderate`, `4 high`, `2 critical`). `npm audit fix --force` **tidak** dijalankan untuk menghindari kenaikan versi mayor yang berisiko merusak kompatibilitas.
+
+| Paket | Keparahan | Sumber Rantai Dependensi | Mitigasi Saat Ini & Alasan Belum Dinaikkan |
+| :--- | :---: | :--- | :--- |
+| **`next`** (`16.0.0–16.4.4`, terpasang `16.4.0`) | **Critical** | Dependensi langsung aplikasi | Perbaikan memerlukan `next@16.5.3` (di luar rentang terpin `"16.4.0"`). Mitigasi sementara: tidak ada endpoint Image Optimization SVG yang dipakai pengguna, tidak ada argumen biner pada fungsi `"use cache"`, serta validasi/otorisasi server aktif di DAL. Dijadwalkan pembaruan teruji pada cabang terpisah atau PR Dependabot. |
+| **`cross-spawn`** (`7.0.0–7.1.0`, terpasang `7.0.6`) | **Critical** | `@prisma/client → prisma → @prisma/dev → foreground-child → cross-spawn` | Dependensi transitif alat CLI Prisma (tidak dipanggil dari *request handler* aplikasi). Dapat diperbarui lewat `npm audit fix` non-mayor atau pembaruan Prisma. |
+| **`effect`** (`<=3.22.0`) & **`mysql2`** (`<=3.24.6`) | **High** | `@prisma/client → prisma → @prisma/config` / `prisma` | Perbaikan memerlukan kenaikan **versi mayor** `prisma@8.0.1` (melanggar aturan kompatibilitas tanpa persetujuan eksplisit). Proyek ini memakai PostgreSQL (`@prisma/adapter-pg`), bukan MySQL, sehingga risiko `mysql2` tidak aktif pada jalur runtime produksi. |
+| **`semver`** (`7.0.0–7.8.5`, terpasang `7.8.5`) | **Moderate** | `next → sharp → semver` | Di bawah ambang `high`; akan ikut tertangani saat pembaruan dependensi minor melalui PR Dependabot mingguan (`.github/dependabot.yml`). |
+
+Pemantauan pembaruan dependensi otomatis diaktifkan melalui `.github/dependabot.yml` (`package-ecosystem: "npm"`, `directory: "/"`, `interval: "weekly"`, `open-pull-requests-limit: 5`).

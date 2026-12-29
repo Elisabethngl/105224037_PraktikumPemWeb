@@ -32,6 +32,12 @@ export function daftarItemMilik(p: Pengguna) {
   });
 }
 
+export function ambilItemMilik(p: Pengguna, id: number) {
+  return prisma.item.findFirst({
+    where: { id, ...cakupanItem(p) },
+  });
+}
+
 export async function hapusItemMilik(p: Pengguna, id: number) {
   const hasil = await prisma.item.deleteMany({
     where: { id, ...cakupanItem(p) },

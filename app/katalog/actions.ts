@@ -12,11 +12,14 @@ import { skemaId, skemaItem } from "@/lib/skema";
 import type { StatusForm } from "@/lib/status-form";
 
 function bacaForm(formData: FormData) {
-  const mentah = Object.fromEntries(formData);
-  const hasil = skemaItem.safeParse({
-    ...mentah,
-    tersedia: formData.get("tersedia") === "on" || mentah.tersedia === "true",
-  });
+  const tersediaRaw = formData.get("tersedia");
+  const mentah = {
+    judul: String(formData.get("judul") ?? ""),
+    kategori: String(formData.get("kategori") ?? ""),
+    deskripsi: String(formData.get("deskripsi") ?? ""),
+    tersedia: tersediaRaw === "on" || tersediaRaw === "true" ? "true" : "false",
+  };
+  const hasil = skemaItem.safeParse(mentah);
   return { hasil, mentah };
 }
 
