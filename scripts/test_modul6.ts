@@ -1,7 +1,9 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient, Prisma } from "../generated/prisma/client";
+import { Kategori, PrismaClient, Prisma } from "../generated/prisma/client";
 import { skemaItem, skemaUlasan } from "../lib/skema";
+
+const pesanGalat = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
@@ -15,7 +17,7 @@ async function runTests() {
   try {
     const data = {
       judul: "Pupuk Booster Buah Organik",
-      kategori: "Pupuk_Tani" as any,
+      kategori: Kategori.Pupuk_Tani,
       deskripsi: "Pupuk perangsang pembuahan tanaman cabai dan tomat dengan kalium tinggi.",
       tersedia: true,
     };
@@ -26,8 +28,8 @@ async function runTests() {
     });
     console.log("TC-01: Berhasil tambah item ID:", created.id);
     results.push({ no: 1, skenario: "Tambah item sah", status: "LULUS", hasil: `Tersimpan dengan ID ${created.id}, tampil di katalog` });
-  } catch (e: any) {
-    results.push({ no: 1, skenario: "Tambah item sah", status: "GAGAL", hasil: e.message });
+  } catch (e: unknown) {
+    results.push({ no: 1, skenario: "Tambah item sah", status: "GAGAL", hasil: pesanGalat(e) });
   }
 
   // TC-02: Tambah item judul ganda (P2002)
@@ -35,18 +37,18 @@ async function runTests() {
     await prisma.item.create({
       data: {
         judul: "Pupuk Booster Buah Organik",
-        kategori: "Pupuk_Tani" as any,
+        kategori: Kategori.Pupuk_Tani,
         deskripsi: "Duplikat nama produk",
         tersedia: true,
       },
     });
     results.push({ no: 2, skenario: "Tambah item judul ganda", status: "GAGAL", hasil: "Tidak ditolak" });
-  } catch (e: any) {
+  } catch (e: unknown) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       console.log("TC-02: Berhasil ditolak P2002 Unique constraint failed!");
       results.push({ no: 2, skenario: "Tambah item judul ganda", status: "LULUS", hasil: "Ditolak P2002, pesan 'Judul item sudah terdaftar'" });
     } else {
-      results.push({ no: 2, skenario: "Tambah item judul ganda", status: "GAGAL", hasil: e.message });
+      results.push({ no: 2, skenario: "Tambah item judul ganda", status: "GAGAL", hasil: pesanGalat(e) });
     }
   }
 
@@ -64,8 +66,8 @@ async function runTests() {
     } else {
       results.push({ no: 3, skenario: "Tambah item judul kosong", status: "GAGAL", hasil: "Lolos Zod" });
     }
-  } catch (e: any) {
-    results.push({ no: 3, skenario: "Tambah item judul kosong", status: "GAGAL", hasil: e.message });
+  } catch (e: unknown) {
+    results.push({ no: 3, skenario: "Tambah item judul kosong", status: "GAGAL", hasil: pesanGalat(e) });
   }
 
   // TC-04: Ubah deskripsi item
@@ -79,8 +81,8 @@ async function runTests() {
       console.log("TC-04: Berhasil ubah deskripsi ID:", updated.id);
       results.push({ no: 4, skenario: "Ubah deskripsi item", status: "LULUS", hasil: "Tersimpan, deskripsi baru tampil di detail" });
     }
-  } catch (e: any) {
-    results.push({ no: 4, skenario: "Ubah deskripsi item", status: "GAGAL", hasil: e.message });
+  } catch (e: unknown) {
+    results.push({ no: 4, skenario: "Ubah deskripsi item", status: "GAGAL", hasil: pesanGalat(e) });
   }
 
   // TC-05: Ubah item yang sudah dihapus (P2025)
@@ -90,12 +92,12 @@ async function runTests() {
       data: { deskripsi: "Item hantu" },
     });
     results.push({ no: 5, skenario: "Ubah item yang sudah dihapus", status: "GAGAL", hasil: "Tidak error" });
-  } catch (e: any) {
+  } catch (e: unknown) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025") {
       console.log("TC-05: Berhasil ditolak P2025 Record not found!");
       results.push({ no: 5, skenario: "Ubah item yang sudah dihapus", status: "LULUS", hasil: "Ditolak P2025, pesan 'Item tidak ditemukan atau sudah dihapus'" });
     } else {
-      results.push({ no: 5, skenario: "Ubah item yang sudah dihapus", status: "GAGAL", hasil: e.message });
+      results.push({ no: 5, skenario: "Ubah item yang sudah dihapus", status: "GAGAL", hasil: pesanGalat(e) });
     }
   }
 
@@ -111,7 +113,7 @@ async function runTests() {
     const dummy = await prisma.item.create({
       data: {
         judul: "Item Uji Hapus Bersama",
-        kategori: "Pupuk_Tani" as any,
+        kategori: Kategori.Pupuk_Tani,
         deskripsi: "Item sementara untuk pengujian transaksi hapus",
         tersedia: true,
         ulasan: {
@@ -133,8 +135,8 @@ async function runTests() {
       console.log("TC-07: Berhasil hapus item & ulasan via transaksi!");
       results.push({ no: 7, skenario: "Hapus item beserta ulasannya", status: "LULUS", hasil: "Item dan seluruh ulasannya bersih terhapus dari PostgreSQL" });
     }
-  } catch (e: any) {
-    results.push({ no: 7, skenario: "Hapus item beserta ulasannya", status: "GAGAL", hasil: e.message });
+  } catch (e: unknown) {
+    results.push({ no: 7, skenario: "Hapus item beserta ulasannya", status: "GAGAL", hasil: pesanGalat(e) });
   }
 
   // TC-08: Hapus item, perintah kedua gagal -> BUKTI ROLLBACK
@@ -142,7 +144,7 @@ async function runTests() {
     const dummyRollback = await prisma.item.create({
       data: {
         judul: "Item Uji Bukti Rollback",
-        kategori: "Alat_Pertanian" as any,
+        kategori: Kategori.Alat_Pertanian,
         deskripsi: "Item untuk membuktikan transaksi rollback",
         tersedia: true,
         ulasan: {
@@ -160,8 +162,9 @@ async function runTests() {
         prisma.ulasan.deleteMany({ where: { itemId: dummyRollback.id } }),
         prisma.item.delete({ where: { id: dummyRollback.id + 999999 } }), // Sengaja gagal P2025
       ]);
-    } catch (txErr: any) {
-      console.log("TC-08: Transaksi sengaja digagalkan:", txErr.code);
+    } catch (txErr: unknown) {
+      const code = txErr instanceof Prisma.PrismaClientKnownRequestError ? txErr.code : pesanGalat(txErr);
+      console.log("TC-08: Transaksi sengaja digagalkan:", code);
     }
 
     const ulasanTetapAda = await prisma.ulasan.findMany({ where: { itemId: dummyRollback.id } });
@@ -173,8 +176,8 @@ async function runTests() {
     // Bersihkan
     await prisma.ulasan.deleteMany({ where: { itemId: dummyRollback.id } });
     await prisma.item.delete({ where: { id: dummyRollback.id } });
-  } catch (e: any) {
-    results.push({ no: 8, skenario: "Hapus item, perintah kedua gagal", status: "GAGAL", hasil: e.message });
+  } catch (e: unknown) {
+    results.push({ no: 8, skenario: "Hapus item, perintah kedua gagal", status: "GAGAL", hasil: pesanGalat(e) });
   }
 
   // TC-09: Tambah ulasan nilai 6 (Zod reject)
@@ -190,8 +193,8 @@ async function runTests() {
     } else {
       results.push({ no: 9, skenario: "Tambah ulasan nilai 6", status: "GAGAL", hasil: "Lolos Zod" });
     }
-  } catch (e: any) {
-    results.push({ no: 9, skenario: "Tambah ulasan nilai 6", status: "GAGAL", hasil: e.message });
+  } catch (e: unknown) {
+    results.push({ no: 9, skenario: "Tambah ulasan nilai 6", status: "GAGAL", hasil: pesanGalat(e) });
   }
 
   // TC-10: Ulasan kedua dengan nama yang sama pada produk yang sama (P2002 composite)
@@ -208,12 +211,12 @@ async function runTests() {
       });
       results.push({ no: 10, skenario: "Ulasan kedua dengan nama sama", status: "GAGAL", hasil: "Tidak error" });
     }
-  } catch (e: any) {
+  } catch (e: unknown) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       console.log("TC-10: Berhasil ditolak constraint unik komposit @@unique([itemId, nama]) (P2002)");
       results.push({ no: 10, skenario: "Ulasan kedua dengan nama sama", status: "LULUS", hasil: "Ditolak P2002 composite key, galat: 'Nama ini sudah mengulas item ini'" });
     } else {
-      results.push({ no: 10, skenario: "Ulasan kedua dengan nama sama", status: "GAGAL", hasil: e.message });
+      results.push({ no: 10, skenario: "Ulasan kedua dengan nama sama", status: "GAGAL", hasil: pesanGalat(e) });
     }
   }
 

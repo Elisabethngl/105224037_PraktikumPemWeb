@@ -218,7 +218,7 @@ Running 10 tests using 1 worker
 
 ### 4.3 Tangkapan Layar Laporan HTML Playwright
 
-> _[Tambahkan tangkapan layar laporan HTML Playwright di sini setelah menjalankan `npx playwright show-report`]_
+![Laporan HTML Playwright Modul 12 — 10 Passed](../hasil%20screenshot/playwright-report-modul12.png)
 
 ---
 
@@ -288,7 +288,7 @@ updates:
 2. **Branch awal berada di `praktikum/modul-11` (belum digabung ke `main`)**: branch `praktikum/modul-12` dibuat dari `praktikum/modul-11` agar perubahan Modul 11 tetap terbawa, dan perubahan devDependencies yang sudah terpasang di `package.json`/`package-lock.json` dipertahankan.
 3. **Prisma menolak `prisma migrate reset --force` karena mendeteksi agen AI**: sesuai aturan, penolakan tidak diakali. Migrasi diterapkan dengan `prisma migrate deploy` ke basis data baru `produk_uji`, sedangkan `npm run db:uji` dan `$env:CI=1; npm run uji:semua` perlu dijalankan langsung oleh mahasiswa di terminalnya.
 4. **Uji E2E `e2e/item.spec.ts` gagal pada run pertama akibat cache stale**: `/katalog` masih menampilkan snapshot lama setelah item baru disimpan karena `app/dasbor/actions.ts` memakai `revalidateTag("item", "max")` (*stale-while-revalidate* Next.js 16). Diperbaiki pada kode produk menjadi `updateTag("item")` + `revalidatePath("/katalog")`, sehingga semua 10 uji Playwright lulus.
-5. **ESLint memindai `coverage/` dan gagal pada berkas warisan**: `coverage/**`, `playwright-report/**`, `test-results/**`, dan `playwright/.auth/**` ditambahkan ke `globalIgnores` di `eslint.config.mjs`. `npm run lint` masih mencatat 14 error `@typescript-eslint/no-explicit-any` lama pada `scripts/test_modul6.ts` (di luar cakupan Modul 12; tidak ada error lint pada berkas yang dibuat/diubah di Modul 12).
+5. **ESLint memindai `coverage/` dan gagal pada berkas warisan**: `coverage/**`, `playwright-report/**`, `test-results/**`, dan `playwright/.auth/**` ditambahkan ke `globalIgnores` di `eslint.config.mjs`. Selain itu, 14 error `@typescript-eslint/no-explicit-any` lama pada `scripts/test_modul6.ts` diperbaiki memakai enum `Kategori` dan `catch (e: unknown)` sehingga `npm run lint` lulus dengan `0` error (`2` peringatan lama).
 6. **Peringatan `SecurityFatalError` Next.js `16.4.0` saat build pertama**: `next build` berhenti sekali untuk menampilkan rekomendasi upgrade keamanan, lalu berlanjut pada eksekusi ulang. Rekomendasi pembaruan didokumentasikan pada `docs/keamanan.md`.
 
 ---
